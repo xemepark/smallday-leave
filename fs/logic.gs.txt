@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.9.1';
+const VERSION = '2.9.2';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -497,9 +497,8 @@ function adminSetOrder_(admin, req) {
     if (!emails.length) fail_('至少要指定一位排順序的同仁', 'BAD_REQUEST');
     emails.push(FREE_MARK_);
   }
-  // 順序套用到所有開放劃假的月份：還沒輪到的人，哪個月份都不能劃
-  const open = getSettings_().months || [];
-  const list = open.indexOf(month) >= 0 ? open.slice() : [month];
+  // 每個月份分開設定（每個月照順序輪）
+  const list = [month];
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) fail_('系統忙碌中，請過幾秒再試', 'BUSY');
   try {
@@ -1009,6 +1008,9 @@ function adminRoster_(admin, month) {
 /** 排休總表用：每組的順序與目前輪到誰 */
 function rosterOrders_(month, staff) {
   const orders = getOrders_(month), subs = getSubmits_(month);
+  // 其他開放月份有沒有設順序（每個月分開設定，提醒管理員別漏設）
+  const open = (getSettings_().months || []).filter(m => m !== month);
+  const otherOrders = open.map(m => [m, getOrders_(m)]);
   const out = {};
   const groups = {};
   staff.forEach(p => { if (p.email && p.role && p.store) { groups[p.role + '|' + ALL_STORES_] = 1; if (ORDER_BY_STORE_) groups[p.role + '|' + p.store] = 1; } });
@@ -1018,7 +1020,8 @@ function rosterOrders_(month, staff) {
     const t = orders[g] ? (q.find(e => !subs[e]) || '') : '';
     const all = g.split('|')[1] === ALL_STORES_;
     const free = orderFree_(orders, g);
-    out[g] = { active: !!orders[g], list: list, turn: t, all: all, free: free, n: free ? q.length : list.length, overridden: !all && !!orders[g.split('|')[0] + '|' + ALL_STORES_] };
+    out[g] = { active: !!orders[g], list: list, turn: t, all: all, free: free, n: free ? q.length : list.length, overridden: !all && !!orders[g.split('|')[0] + '|' + ALL_STORES_],
+      otherMonths: otherOrders.map(([m, o]) => ({ month: m, active: !!o[g] })) };
   });
   return out;
 }

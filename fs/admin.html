@@ -279,7 +279,7 @@
   .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
-<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261128v';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261130a';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -443,7 +443,7 @@
 
   <div class="field">
     <label>劃假順序與送出狀況</label>
-    <div class="subnote">每個職務可以選「不分門店」（例如業務跨區，全公司抽籤排一條），或「分門店」（每間店各排各的）。同一個職務兩種都設時，以「不分門店」為準。順序會同時套用到所有開放劃假的月份，還沒輪到的人哪個月份都不能劃；送出狀況每個月分開看。</div>
+    <div class="subnote">每個職務可以選「不分門店」（例如業務跨區，全公司抽籤排一條），或「分門店」（每間店各排各的）。同一個職務兩種都設時，以「不分門店」為準。<b>每個月份分開設定</b>（先選月份），每個月照各自的順序輪；送出狀況也是每個月分開看。</div>
     <div class="ordmonths" id="orderMonths"></div>
     <div id="orderIn"></div>
   </div>
@@ -787,6 +787,11 @@ function renderOrder(r){
   bar.appendChild(save);
   if (og.active){ const off = el('button', '', '取消順序（大家都能劃）'); off.onclick = () => orderAct({ emails: null }); bar.appendChild(off); }
   box.appendChild(bar);
+  // 提醒：其他開放月份有沒有設這組的順序（每個月分開設定）
+  const om = og.otherMonths || [], mlabel = m => Number(m.slice(5)) + ' 月';
+  const missing = om.filter(x => !x.active).map(x => mlabel(x.month)), having = om.filter(x => x.active).map(x => mlabel(x.month));
+  if (og.active && missing.length) box.appendChild(el('div', 'tag warn', missing.join('、') + '還沒設定這組的順序：那個月份這組同仁不用排隊、隨時都能劃。要照順序的話，記得切到' + missing.join('、') + '也設一次。'));
+  else if (!og.active && having.length) box.appendChild(el('div', 'tag warn', having.join('、') + '已經有設這組的順序，' + mlabel(r.month) + '還沒設。'));
   if (og.overridden) box.appendChild(el('div', 'tag warn', '這個職務已經啟用「不分門店」的順序，同仁會照全公司那條輪；這裡的門市順序先不管，取消「不分門店」的順序後才會恢復。'));
   else if (og.all && !og.active) box.appendChild(el('div', 'tag', '不分門店：所有門市的這個職務排成一條（適合跨區的職務，例如業務），一次只有一個人能劃。啟用後，這個職務各門市的順序先暫停。'));
   box.appendChild(el('div', 'tag', og.active ? '輪到的人按「送出」後才換下一位；卡住的話可以按「代送出」。' : '還沒啟用：這組同仁現在不用排隊。用 ↑↓ 排好順序後按「啟用」。'));
@@ -846,8 +851,9 @@ function paintOrderMonths(cur){
   const box = $('#orderMonths'); box.textContent = '';
   const ms = openMonths();
   if (ms.length < 2) return;
+  box.appendChild(el('span', 'tag', '設定月份：'));
   ms.forEach(m => {
-    const b = el('button', m === cur ? 'on' : '', Number(m.slice(5)) + ' 月送出狀況');
+    const b = el('button', m === cur ? 'on' : '', Number(m.slice(5)) + ' 月');
     b.type = 'button';
     b.onclick = () => loadOrderMonth(m);
     box.appendChild(b);
