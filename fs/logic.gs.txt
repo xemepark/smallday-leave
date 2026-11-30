@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.9.3';
+const VERSION = '2.9.4';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -2458,4 +2458,48 @@ function make_(ss, name, header, rows, opt) {
     sh.getRange(2, 1, rows.length, header.length).setValues(rows);
   }
   sh.setFrozenRows(1);
+}
+
+/* ============================== Firebase 網站（Hosting）同步 ============================== */
+/**
+ * 把 GitHub 上的 Firestore 版網頁同步到 Firebase Hosting（smallday-leave.firebaseapp.com）。
+ * 網站跟登入頁同一個網域，App 內建瀏覽器（LINE、Claude…）也能登入。
+ * 用法：在 Apps Script 編輯器選 deployHosting → 執行。
+ */
+function deployHosting() {
+  const SITE = 'smallday-leave';
+  const RAW = 'https://raw.githubusercontent.com/xemepark/smallday-leave/main/';
+  const GH = 'https://xemepark.github.io/smallday-leave/';
+  const FILES = ['fs/index.html', 'fs/admin.html', 'fs/engine.js', 'fs/engine-core.js', 'fs/logic.gs.txt', 'fs/firebase-config.js'];
+  const BASE = 'https://firebasehosting.googleapis.com/v1beta1/';
+  const H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': SITE };
+  const call = (method, url, body) => {
+    const r = UrlFetchApp.fetch(url, { method: method, headers: H, contentType: 'application/json',
+      payload: body ? JSON.stringify(body) : undefined, muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) throw new Error(method + ' ' + url + ' → ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 500));
+    return JSON.parse(r.getContentText() || '{}');
+  };
+  const hex = bytes => bytes.map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');
+  const v = call('post', BASE + 'sites/' + SITE + '/versions', { config: {
+    redirects: [{ glob: '/', statusCode: 302, location: '/fs/' }],
+    headers: [{ glob: '**', headers: { 'Cache-Control': 'no-cache' } }]
+  } });
+  const map = {}, blobs = {};
+  FILES.forEach(f => {
+    let t = UrlFetchApp.fetch(RAW + f + '?t=' + Date.now()).getContentText();
+    // 派工和派工權限還是用舊網址（Google 登入的網域設定在那邊）
+    t = t.split("'../dispatch.html'").join("'" + GH + "dispatch.html'").split("'../admin.html#dperm'").join("'" + GH + "admin.html#dperm'");
+    const gz = Utilities.gzip(Utilities.newBlob(t, 'text/plain', 'f')).getBytes();
+    const h = hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, gz));
+    map['/' + f] = h; blobs[h] = gz;
+  });
+  const pop = call('post', BASE + v.name + ':populateFiles', { files: map });
+  (pop.uploadRequiredHashes || []).forEach(h => {
+    const r = UrlFetchApp.fetch(pop.uploadUrl + '/' + h, { method: 'post', headers: H, contentType: 'application/octet-stream', payload: blobs[h], muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) throw new Error('upload ' + h + ' → ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+  });
+  call('patch', BASE + v.name + '?update_mask=status', { status: 'FINALIZED' });
+  call('post', BASE + 'sites/' + SITE + '/releases?versionName=' + encodeURIComponent(v.name), {});
+  Logger.log('已同步到 https://' + SITE + '.firebaseapp.com/fs/（' + FILES.length + ' 個檔案）');
+  return 'ok';
 }
