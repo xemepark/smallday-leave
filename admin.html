@@ -109,6 +109,10 @@
   .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .tag{font-size:12px;color:var(--sub)} .tag.warn{color:#9a5b00;background:#fff6d1;border-radius:8px;padding:6px 8px;margin:4px 0}
   .timebox{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)} .timebox > label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+  .mchips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+  .mchips button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 0;cursor:pointer;line-height:1.2}
+  .mchips button small{display:block;font-size:11px;color:var(--sub)}
+  .mchips button.on{background:var(--ok);border-color:var(--ok);color:#fff} .mchips button.on small{color:#e6f2e9}
   #syncField{display:none!important}
   .secthd{margin:18px 0 4px;padding-top:14px;border-top:2px dashed var(--line);font-size:13px;font-weight:700;color:var(--accent)}
   .ordmonths{display:flex;gap:6px;margin:6px 0} .ordmonths button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--card)} .ordmonths button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -280,7 +284,7 @@
   .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
-<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='S20261130a';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='S20261130b';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -401,11 +405,8 @@
   </div>
 
   <div class="field">
-    <label>開放劃假的月份</label>
-    <div class="grid2">
-      <div><select class="text" id="sStart"></select><div class="subnote">從哪個月開始</div></div>
-      <div><select class="text" id="sCount"></select><div class="subnote">一次開放幾個月</div></div>
-    </div>
+    <label>開放劃假的月份（點一下開放／取消，可以跳著開）</label>
+    <div class="mchips" id="sMonths"></div>
   </div>
   <div class="preview" id="sPreview"></div>
 
@@ -844,9 +845,7 @@ function afterOrder(r){
 }
 function openMonths(){
   const c = (state.data && state.data.config) || {};
-  const start = c.startMonth || addMonths(thisMonth(), 1);
-  const out = []; for (let i = 0; i < Math.max(1, c.monthCount || 1); i++) out.push(addMonths(start, i));
-  return out;
+  return (c.months && c.months.length) ? c.months.slice() : [addMonths(thisMonth(), 1)];
 }
 function paintOrderMonths(cur){
   const box = $('#orderMonths'); box.textContent = '';
@@ -1619,16 +1618,9 @@ function fromLocalInput(s){ return s ? s.replace('T', ' ').slice(0, 16) : ''; }
 
 function openSettings(){
   const c = state.data.config;
-  const sel = $('#sStart'); sel.textContent = '';
-  const auto = el('option', '', '自動（每次都從下個月開始）'); auto.value = ''; sel.appendChild(auto);
-  const opts = [];
-  for (let i = 0; i <= 12; i++) opts.push(addMonths(thisMonth(), i));
-  if (c.startMonth && opts.indexOf(c.startMonth) < 0) opts.unshift(c.startMonth);
-  opts.forEach(mo => { const o = el('option', '', monthName(mo)); o.value = mo; sel.appendChild(o); });
-  sel.value = c.startMonth || '';
-  const cnt = $('#sCount'); cnt.textContent = '';
-  for (let i = 1; i <= 6; i++){ const o = el('option', '', i + ' 個月'); o.value = i; cnt.appendChild(o); }
-  cnt.value = Math.min(6, c.monthCount || 1);
+  // 開放月份：從這個月起列 12 個月，點一下開放／取消（目前已開放的月份先選好）
+  state.sMonths = new Set(c.months || []);
+  paintMonths();
   state.sMode = c.mode || '自動'; paintSMode();
   $('#sOpen').value = toLocalInput(c.openAt);
   $('#sClose').value = toLocalInput(c.closeAt);
@@ -1641,15 +1633,25 @@ function openSettings(){
   const ms = openMonths();
   loadOrderMonth(state.roster && ms.indexOf(state.roster.month) >= 0 ? state.roster.month : ms[0]);
 }
+function paintMonths(){
+  const box = $('#sMonths'); box.textContent = '';
+  const opts = [];
+  for (let i = 0; i < 12; i++) opts.push(addMonths(thisMonth(), i));
+  state.sMonths.forEach(mo => { if (opts.indexOf(mo) < 0) opts.push(mo); });
+  opts.sort().forEach(mo => {
+    const b = el('button', state.sMonths.has(mo) ? 'on' : ''); b.type = 'button';
+    b.appendChild(document.createTextNode(Number(mo.slice(5)) + ' 月'));
+    b.appendChild(el('small', '', mo.slice(0, 4)));
+    b.onclick = () => { if (state.sMonths.has(mo)) state.sMonths.delete(mo); else state.sMonths.add(mo); paintMonths(); };
+    box.appendChild(b);
+  });
+  updatePreview();
+}
 function updatePreview(){
-  const c = state.data.config;
-  const start = $('#sStart').value || addMonths(thisMonth(), 1);
-  const n = Number($('#sCount').value);
-  const list = []; for (let i = 0; i < n; i++) list.push(Number(addMonths(start, i).slice(5)) + ' 月');
+  const list = Array.from(state.sMonths || []).sort();
   const p = $('#sPreview');
-  p.textContent = '員工可以劃：' + list.join('、') + ($('#sStart').value ? '' : '（每到新的月份會自動往後推）');
-  if (c.customList){ p.textContent += '　※ 試算表原本手動填了 ' + c.customList + '，儲存後會改用這裡的設定'; p.classList.add('warnbg'); }
-  else p.classList.remove('warnbg');
+  p.textContent = list.length ? '員工可以劃：' + list.map(mo => (mo.slice(0, 4) !== thisMonth().slice(0, 4) ? mo.slice(0, 4) + ' 年 ' : '') + Number(mo.slice(5)) + ' 月').join('、') : '還沒有開放任何月份（請至少點一個）';
+  p.classList.toggle('warnbg', !list.length);
 }
 function renderRoleLeave(){
   const box = $('#sRoles'); box.textContent = '';
@@ -1672,7 +1674,7 @@ function renderRoleLeave(){
 async function saveSettings(){
   if (state.busy) return;
   const settings = {
-    startMonth: $('#sStart').value, monthCount: Number($('#sCount').value),
+    months: Array.from(state.sMonths || []).sort(),
     mode: state.sMode || '自動',
     openAt: fromLocalInput($('#sOpen').value), closeAt: fromLocalInput($('#sClose').value),
     monthOff: Number($('#sLeave').value), maxWeekend: Number($('#sWeekend').value), maxConsecutive: Number($('#sConsec').value),
@@ -1738,8 +1740,6 @@ $('#dEveryone').onchange = () => saveDperm(state.dperm.list, $('#dEveryone').che
 $('#dClose').onclick = () => closePanel();
 $('#aEmail').onkeydown = e => { if (e.key === 'Enter') addAdmin(); };
 $('#aClose').onclick = closePanel;
-$('#sStart').onchange = updatePreview;
-$('#sCount').onchange = updatePreview;
 $('#sSave').onclick = saveSettings;
 $('#modeEdit').onclick = () => openSettings();
 document.querySelectorAll('#sMode button').forEach(b => { b.onclick = () => { state.sMode = b.dataset.m; paintSMode(); }; });

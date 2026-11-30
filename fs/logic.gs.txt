@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.9.2';
+const VERSION = '2.9.3';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -1316,15 +1316,25 @@ function adminConfig_(s) {
 /** 儲存系統設定（只允許改這幾項） */
 function adminSaveSettings_(admin, cfg) {
   const out = {};
-  const start = String(cfg.startMonth || '').trim();
-  if (start && !toMonth_(start)) fail_('起始月份格式不對', 'BAD_REQUEST');
-  out['劃假月份'] = start ? toMonth_(start) : '';
   const intIn = (v, lo, hi, label) => {
     const n = Number(v);
     if (!Number.isInteger(n) || n < lo || n > hi) fail_(label + '要填 ' + lo + '～' + hi + ' 的整數', 'BAD_REQUEST');
     return n;
   };
-  out['開放月數'] = intIn(cfg.monthCount, 1, 6, '開放月數');
+  if (Array.isArray(cfg.months)) {
+    // 管理員手動勾選要開放的月份（可以跳著開，例如 12 月、2 月）
+    const list = cfg.months.map(x => toMonth_(String(x))).filter((x, i, a) => x && a.indexOf(x) === i).sort();
+    if (!list.length) fail_('請至少勾選一個要開放劃假的月份', 'BAD_REQUEST');
+    if (list.length > 12) fail_('一次最多開放 12 個月', 'BAD_REQUEST');
+    if (list.length !== cfg.months.length) fail_('月份格式不對', 'BAD_REQUEST');
+    out['劃假月份'] = list.join(',');
+    out['開放月數'] = list.length;
+  } else {
+    const start = String(cfg.startMonth || '').trim();
+    if (start && !toMonth_(start)) fail_('起始月份格式不對', 'BAD_REQUEST');
+    out['劃假月份'] = start ? toMonth_(start) : '';
+    out['開放月數'] = intIn(cfg.monthCount, 1, 6, '開放月數');
+  }
   const openAt = toTime_(cfg.openAt), closeAt = toTime_(cfg.closeAt);
   const mode = cfg.mode === undefined ? getSettings_().mode : normMode_(cfg.mode);
   if (String(cfg.openAt || '').trim() && !openAt) fail_('預約開放時間格式不對', 'BAD_REQUEST');
