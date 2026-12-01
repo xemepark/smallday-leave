@@ -283,7 +283,7 @@
   .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
-<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261201c';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261201d';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -338,8 +338,8 @@
         <span><span class="lv lv-自排">自</span> 自排（同仁自己挑，天數依職務設定）</span>
         <span><span class="lv lv-公排">排</span> 公排（公司排，不算進自排天數）</span>
         <span><span class="lv lv-許願">願</span> 許願（待你決定）</span>
-        <span><span class="lv lv-apply">待</span> 事假／病假／特休申請（待放行）</span>
         <span><span class="lv lv-特休">特</span> 特休</span>
+        <span><span class="lv lv-kind">事</span><span class="lv lv-kind">病</span> 事假／病假（主管登記）</span>
         <span><span class="lv lv-公休">休</span> 全公司公休</span>
       </div>
       <div class="card2 hidden" id="reviewBox"></div>
@@ -727,7 +727,7 @@ function renderReview(r){
   items.sort((a, b) => a.d.localeCompare(b.d) || a.p.name.localeCompare(b.p.name));
   box.classList.toggle('hidden', !items.length);
   if (!items.length) return;
-  const h = el('h3', '', '待審核 ' + items.length + ' 筆'); h.appendChild(el('small', '', '許願核准＝變成公排；請假放行＝變成事假／病假／特休'));
+  const h = el('h3', '', '待審核 ' + items.length + ' 筆'); h.appendChild(el('small', '', '許願核准＝變成公排（會佔當天名額）'));
   box.appendChild(h);
   items.forEach(it => {
     const row = el('div', 'rv');
@@ -976,7 +976,7 @@ function fillLeave(){
   const curAdm = ((r.leavesBy || {})[p.key] || {})[lv.date] === 'admin';
   $('#lNow').textContent = cur ? '目前：' + cur + (cur === T_SELF ? (curAdm ? '（主管代挑）' : '（同仁自己劃的）') : '') : '目前：上班（沒有排休）';
   const box = $('#lTypes'); box.textContent = '';
-  [T_MGR, '特休'].forEach(t => {
+  [T_MGR, '特休', '事假', '病假'].forEach(t => {
     const b = el('button', 't-' + t + (cur === t ? ' cur' : ''), t);
     b.onclick = () => { if (cur !== t) setLeave(t, false); };
     box.appendChild(b);
@@ -1258,10 +1258,11 @@ function openPerson(key, pick){
     li.onclick = () => openPerson(key, true); ul.appendChild(li);
   }
   // 連休、連續上班提醒
-  const offSet = {}; r.days.forEach(d => { if (mine[d.date] || d.holiday) offSet[d.date] = true; });
+  // 連七只能用自排（和全公司公休）中斷
+  const offSet = {}; r.days.forEach(d => { if (mine[d.date] === T_SELF || d.holiday) offSet[d.date] = true; });
   let run = 0, maxWork = 0, work = 0;
   r.days.forEach(d => { if (offSet[d.date]){ work = 0; } else { work++; maxWork = Math.max(maxWork, work); } });
-  if (maxWork > 6){ const li = el('li'); li.appendChild(el('span', 'none', '⚠️ 這個月最長連續上班 ' + maxWork + ' 天（超過 6 天）')); ul.appendChild(li); }
+  if (maxWork > 6){ const li = el('li'); li.appendChild(el('span', 'none', '⚠️ 只算自排，這個月最長連續上班 ' + maxWork + ' 天（超過 6 天）')); ul.appendChild(li); }
   ul.classList.toggle('hidden', !!pick);
   $('#ppPick').classList.toggle('hidden', !pick);
   $('#ppPickBtn').classList.toggle('hidden', !!pick);
