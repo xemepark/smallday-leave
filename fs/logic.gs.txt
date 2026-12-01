@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.11.1';
+const VERSION = '2.11.2';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -2075,8 +2075,46 @@ function fsPools_(month, combos) {
 }
 function fsCount_(b, pm) {
   const c = {};
-  Object.keys(b).forEach(k => { const x = b[k]; const s = x.sl || pm[x.d + '|' + x.r + '|' + x.st]; if (s) c[s] = (c[s] || 0) + 1; });
+  // 許願不佔名額（跟 engine-core.js 的 countPools 一樣）
+  Object.keys(b).forEach(k => { const x = b[k]; if (x.t === WISH) return; const s = x.sl || pm[x.d + '|' + x.r + '|' + x.st]; if (s) c[s] = (c[s] || 0) + 1; });
   return c;
+}
+
+/**
+ * 系統擁有者在編輯器手動執行：清掉所有事假／病假／特休（含申請中）的紀錄，自排、公排、許願保留
+ * 試算表「劃假紀錄」和 Firestore 版兩邊都清，名額已用數一起重算
+ */
+function clearLeaveKinds() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('系統忙碌中，請過一下再試');
+  try {
+    // 試算表
+    const sh = sheet_(SH.BOOK);
+    const v = sh.getDataRange().getValues();
+    let nSheet = 0;
+    for (let i = v.length - 1; i >= 1; i--) {
+      if (isKind_(normType_(v[i][5]))) { sh.deleteRow(i + 1); nSheet++; }
+    }
+    bumpVer_(null);
+    // Firestore
+    let nFs = 0;
+    const writes = [];
+    fsListMonths_().forEach(m => {
+      const b = JSON.parse(JSON.stringify(m.data.b || {}));
+      let n = 0;
+      Object.keys(b).forEach(k => { if (isKind_(normType_(b[k].t))) { delete b[k]; n++; } });
+      if (!n) return;
+      nFs += n;
+      const w = fsUpdate_('months/' + m.id, { b: b, c: fsCount_(b, m.data.pm || {}), last: { k: '', s: '', op: 'admin' } }, ['b', 'c', 'last']);
+      w.currentDocument = { updateTime: m.updateTime };
+      writes.push(w);
+    });
+    if (writes.length) fsCommit_(writes);
+    const msg = '已清除事假／病假／特休：試算表 ' + nSheet + ' 筆、Firestore ' + nFs + ' 筆';
+    log_({ email: getSettings_().owner || 'owner', name: '系統擁有者' }, '清除請假紀錄', msg);
+    Logger.log(msg);
+    return msg;
+  } finally { lock.releaseLock(); }
 }
 function fsCombos_(b) {
   const set = {};
