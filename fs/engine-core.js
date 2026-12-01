@@ -199,6 +199,7 @@
     Object.keys(b || {}).forEach(k => {
       const x = b[k];
       const s = x.sl || pm[x.d + '|' + x.r + '|' + x.st];
+      if (x.t === '許願') return;   // 許願不佔名額（核准變公排才佔）
       if (s) c[s] = (c[s] || 0) + 1;
     });
     return c;

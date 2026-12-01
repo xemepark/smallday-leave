@@ -13,7 +13,7 @@
 (function () {
   'use strict';
   const C = window.LeaveCore;
-  const FS_VERSION = '1.3.3';
+  const FS_VERSION = '1.3.4';
   const OWNER = 'xemepark@gmail.com';
   const BOOK_HEADER = ['日期', 'Email', '姓名', '職位', '門市', '類型', '建立時間', '建立者'];
   const LOG_HEADER = ['時間', 'Email', '姓名', '動作', '內容'];
@@ -221,7 +221,9 @@
           Object.keys(before).forEach(kk => { if (kk !== k) b[kk] = before[kk]; });
           Object.keys(b).forEach(kk => { if (kk !== k && !(kk in before)) delete b[kk]; });
           next.c = Object.assign({}, doc.c || {});
-          next.c[s] = (next.c[s] || 0) + (op === 'add' ? 1 : -1);
+          // 許願不佔名額：已用數不動
+          if (x.t !== '許願') next.c[s] = (next.c[s] || 0) + (op === 'add' ? 1 : -1);
+          else next.c[s] = next.c[s] || 0;
           next.last = { k, s, op };
         }
         tx.set(ref, next);

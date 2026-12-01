@@ -105,14 +105,16 @@ service cloud.firestore {
         && k == e.d + '_' + me
         && e.d.matches(m + '-[0-9][0-9]')
         && b.pm[e.d + '|' + st.role + '|' + st.store] == s
-        && a.c[s] == b.c.get(s, 0) + 1
-        && (b.q[s] < 0 || a.c[s] <= b.q[s]);
+        && (e.t == '許願'
+          // 許願不受名額限制、不佔名額，但禁休日（名額 0）不能許願
+          ? (a.c.get(s, 0) == b.c.get(s, 0) && b.q[s] != 0)
+          : (a.c[s] == b.c.get(s, 0) + 1 && (b.q[s] < 0 || a.c[s] <= b.q[s])));
     }
     function staffDel(a, b, k, s, me, st) {
       let e = b.b[k];
       return (k in b.b) && !(k in a.b)
         && e.e == me && e.by == me && staffType(e.t) && turnOk(e.t, b, me, st) && e.sl == s
-        && a.c[s] == b.c[s] - 1;
+        && (e.t == '許願' ? a.c.get(s, 0) == b.c.get(s, 0) : a.c[s] == b.c[s] - 1);
     }
 
     // 操作紀錄：只能用自己的名字新增，管理員能看
