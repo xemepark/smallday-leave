@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.10.0';
+const VERSION = '2.11.0';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -210,6 +210,8 @@ function setTestMode_(token, on) {
 function book_(me, date, reqType) {
   assertDate_(date);
   const kind = reqType && KINDS.indexOf(String(reqType)) >= 0 ? String(reqType) : '';
+  // 事假／病假／特休只有管理員可以幫同仁登記；同仁自己只能劃排休（自排、許願）
+  if (kind) fail_(kind + '請找主管登記，同仁這邊只能劃排休和許願', 'KIND_BY_ADMIN');
   const type = kind ? kind + APPLY : (reqType === WISH ? WISH : LEAVE);
   let bookAfter = null;
   const lock = LockService.getScriptLock();
@@ -412,7 +414,7 @@ function assertMyTurn_(me, month, kind) {
   const t = list.find(e => !subs[e]) || '';
   if (t && t !== me.email) {
     // 還沒輪到的人不告訴他順序，只說還沒對他開放
-    fail_(Number(month.slice(5)) + ' 月劃假還沒對你開放，開放後就可以劃假和請假', 'NOT_YOUR_TURN');
+    fail_(Number(month.slice(5)) + ' 月劃假還沒對你開放，開放後就可以劃假', 'NOT_YOUR_TURN');
   }
 }
 function turnView_(me, month) {
@@ -773,7 +775,7 @@ function buildView_(me, ctx, month) {
       mgr: myAll.filter(b => b.type === MGR).length,
       kinds: myAll.filter(b => isKind_(b.type)).length
     },
-    kinds: KINDS,
+    kinds: [],   // 同仁不能自己申請事假／病假／特休（由管理員登記）
     turn: turnView_(me, month),
     streaks: (STREAK_CHECK_ ? leaveRuns_(month, myLeaveAround_(me.email, month), ctx.holidays) : []).map(r => label_(r[0]) + '～' + label_(r[1]) + '（' + r[2] + ' 天）'),
     warnings: myLeave.length ? warnings_(month, myAll, ctx.holidays) : [],
