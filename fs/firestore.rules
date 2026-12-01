@@ -56,8 +56,6 @@ service cloud.firestore {
     }
     // 同仁可以自己劃的只有排休（自排、許願）；事假／病假／特休由管理員登記
     function staffType(t) { return t in ['自排', '許願']; }
-    // 以前送出的請假申請（還沒放行），同仁還可以自己取消
-    function staffDelType(t) { return t in ['自排', '許願', '事假申請', '病假申請', '特休申請']; }
     // 劃假順序：輪到自己（或已經開放自由搶）才能動；送出後只能申請請假
     // 這個職務有啟用「全公司」順序就照全公司，不然照自己門市
     function grp(b, st) {
@@ -67,9 +65,9 @@ service cloud.firestore {
     function turnOk(t, b, me, st) {
       let g = grp(b, st);
       let turn = b.get('turn', {});
-      // 已送出：只能取消以前的請假申請；還沒輪到：什麼都不能動
+      // 已送出：不能再動；還沒輪到：什麼都不能動
       return (me in b.get('sub', {}))
-        ? !(t == '自排' || t == '許願')
+        ? false
         : (!(g in turn) || turn[g] == me || turn[g] == '');
     }
     // 送出：只能加自己的送出紀錄、把自己這組換到下一位
@@ -115,7 +113,7 @@ service cloud.firestore {
     function staffDel(a, b, k, s, me, st) {
       let e = b.b[k];
       return (k in b.b) && !(k in a.b)
-        && e.e == me && e.by == me && staffDelType(e.t) && turnOk(e.t, b, me, st) && e.sl == s
+        && e.e == me && e.by == me && staffType(e.t) && turnOk(e.t, b, me, st) && e.sl == s
         && (e.t == '許願' ? a.c.get(s, 0) == b.c.get(s, 0) : a.c[s] == b.c[s] - 1);
     }
 

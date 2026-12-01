@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.11.0';
+const VERSION = '2.11.1';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -302,15 +302,15 @@ function cancel_(me, date) {
       const tt = normType_(values[i][5]);
       if (normDate_(values[i][0]) === date &&
           normEmail_(values[i][1]) === me.email &&
-          (tt === LEAVE || tt === WISH || isApply_(tt))) {
+          (tt === LEAVE || tt === WISH)) {   // 同仁只能取消自己的自排、許願
         const by = normEmail_(values[i][7]);
         if (by && by !== me.email) fail_('這天是主管幫你排的，要調整請洽主管', 'BY_ADMIN');
         row = i + 1; t = tt;
         break;
       }
     }
-    if (row < 0) fail_('找不到你這天的排休（公排、已放行的假請洽主管調整）', 'NOT_FOUND');
-    assertMyTurn_(me, date.slice(0, 7), isApply_(t));
+    if (row < 0) fail_('找不到你這天的排休（公排、請假請洽主管調整）', 'NOT_FOUND');
+    assertMyTurn_(me, date.slice(0, 7));
     sh.deleteRow(row);
     if (freshBookRows_()) freshBookRows_().splice(row - 2, 1);
     log_(me, '取消', date);
