@@ -283,7 +283,7 @@
   .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
-<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261201d';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261203a';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -1258,11 +1258,11 @@ function openPerson(key, pick){
     li.onclick = () => openPerson(key, true); ul.appendChild(li);
   }
   // 連休、連續上班提醒
-  // 連七只能用自排（和全公司公休）中斷
-  const offSet = {}; r.days.forEach(d => { if (mine[d.date] === T_SELF || d.holiday) offSet[d.date] = true; });
+  // 連七要用自排、公排（和全公司公休）中斷
+  const offSet = {}; r.days.forEach(d => { if (mine[d.date] === T_SELF || mine[d.date] === T_MGR || d.holiday) offSet[d.date] = true; });
   let run = 0, maxWork = 0, work = 0;
   r.days.forEach(d => { if (offSet[d.date]){ work = 0; } else { work++; maxWork = Math.max(maxWork, work); } });
-  if (maxWork > 6){ const li = el('li'); li.appendChild(el('span', 'none', '⚠️ 只算自排，這個月最長連續上班 ' + maxWork + ' 天（超過 6 天）')); ul.appendChild(li); }
+  if (maxWork > 6){ const li = el('li'); li.appendChild(el('span', 'none', '⚠️ 只算自排、公排，這個月最長連續上班 ' + maxWork + ' 天（超過 6 天）')); ul.appendChild(li); }
   ul.classList.toggle('hidden', !!pick);
   $('#ppPick').classList.toggle('hidden', !pick);
   $('#ppPickBtn').classList.toggle('hidden', !!pick);

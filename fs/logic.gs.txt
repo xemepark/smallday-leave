@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.11.2';
+const VERSION = '2.12.0';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -264,12 +264,13 @@ function book_(me, date, reqType) {
         fail_('這樣會連休 ' + run + ' 天，超過 ' + s.maxConsecutive + ' 天需要事先取得主管同意，請洽主管', 'CONSECUTIVE');
       }
     }
-    // 連七只能用自排切斷：剩下的自排天數要夠把每一段上班切到 6 天以內（跨月一起算）
+    // 連七要用自排或公排切斷：剩下的自排天數要夠把每一段上班切到 6 天以內（跨月一起算）
     if (type === LEAVE && STREAK_CHECK_) {
-      const w = leaveCheck_(s, me.role, month, myLeaveAround_(me.email, month).concat([date]), ctx.holidays);
+      const w = leaveCheck_(s, me.role, month, myLeaveAround_(me.email, month).concat([date]), ctx.holidays,
+        myLeaveAround_(me.email, month, [LEAVE]).concat([date]));
       if (w.need > w.remaining) {
         fail_('這樣排的話，會有連續上班 7 天以上的日子：\n' + runsText_(w.runs) + '\n剩下的 ' + w.remaining +
-          ' 天自排不夠把每段上班都切到 6 天以內（連七只能用自排中斷，許願、特休不算），請換一天', 'WORK_STREAK');
+          ' 天自排不夠把每段上班都切到 6 天以內（連七要用自排或公排中斷，還沒核准的許願、特休不算），請換一天', 'WORK_STREAK');
       }
     }
 
@@ -457,13 +458,14 @@ function streaks7_(month, offDates, holidays) {
 /** 連七檢查（測試時可以關掉） */
 var STREAK_CHECK_ = true;
 /** 這個人前一個月、這個月、下一個月的自排日期（連七跨月一起算） */
-function myLeaveAround_(email, month) {
+function myLeaveAround_(email, month, types) {
+  types = types || [LEAVE, MGR];   // 預設：自排＋公排（許願核准後變公排）都算休假
   return getBookings_([addMonths_(month, -1), month, addMonths_(month, 1)])
-    .filter(b => b.email === email && b.type === LEAVE).map(b => b.date);
+    .filter(b => b.email === email && types.indexOf(b.type) >= 0).map(b => b.date);
 }
 /**
  * 連續上班 7 天以上的區間：[[起, 迄, 天數]…]
- * 只有自排（和全公司公休）算中斷；許願、公排、特休、事假、病假都不算
+ * 自排、公排（許願核准後變公排）和全公司公休算中斷；還沒核准的許願、特休、事假、病假都不算
  * 跨月：前、後一個月有自排紀錄才一起算（沒有紀錄＝還沒排，不算）
  */
 function leaveRuns_(month, leaveDates, holidays) {
@@ -483,10 +485,10 @@ function leaveRuns_(month, leaveDates, holidays) {
   return out;
 }
 /** 劃自排時：剩下的自排天數夠不夠把連上 7 天以上的區間切到 6 天以內 */
-function leaveCheck_(s, role, month, leaveDates, holidays) {
-  const runs = leaveRuns_(month, leaveDates, holidays);
+function leaveCheck_(s, role, month, offDates, holidays, leaveDates) {
+  const runs = leaveRuns_(month, offDates, holidays);
   const need = runs.reduce((a, r) => a + Math.floor(r[2] / 7), 0);
-  const used = leaveDates.filter((d, i, a) => a.indexOf(d) === i && d.slice(0, 7) === month).length;
+  const used = (leaveDates || offDates).filter((d, i, a) => a.indexOf(d) === i && d.slice(0, 7) === month).length;
   return { runs: runs, need: need, remaining: Math.max(0, maxSelf_(s, role) - used) };
 }
 
@@ -513,7 +515,7 @@ function submit_(me, month) {
     const st = STREAK_CHECK_ ? leaveRuns_(month, myLeaveAround_(me.email, month), ctx.holidays) : [];
     if (st.length) {
       fail_('會連續上班 7 天以上，不能送出：\n' + runsText_(st) +
-        '\n連七只能用自排中斷（許願、特休、事假、病假都不算），請調整自排，讓每段上班都在 6 天以內', 'WORK_STREAK7');
+        '\n連七要用自排或公排中斷（還沒核准的許願、特休、事假、病假都不算），請調整自排，讓每段上班都在 6 天以內', 'WORK_STREAK7');
     }
     ensureSheet_(SH.SUBMIT, SUBMIT_HEADER_).appendRow([month, me.email, nowStr_(), me.email]);
     log_(me, '送出', month);
@@ -1114,8 +1116,9 @@ function adminSetLeave_(admin, req) {
           if (mgrCnt >= mm) issues.push(p.name + ' ' + Number(month.slice(5)) + ' 月的公排已經有 ' + mgrCnt + ' 天（' + p.role + '設定 ' + mm + ' 天）');
         }
         if (type === LEAVE && STREAK_CHECK_) {
-          const lv = myLeaveAround_(p.email, month).filter(d => d !== date).concat([date]);
-          const wk7 = leaveCheck_(s, p.role, month, lv, ctx.holidays);
+          const off = myLeaveAround_(p.email, month).filter(d => d !== date).concat([date]);
+          const lv = myLeaveAround_(p.email, month, [LEAVE]).filter(d => d !== date).concat([date]);
+          const wk7 = leaveCheck_(s, p.role, month, off, ctx.holidays, lv);
           if (wk7.need > wk7.remaining) issues.push('會連續上班 7 天以上（' + wk7.runs.map(r => label_(r[0]) + '～' + label_(r[1]) + ' 連上 ' + r[2] + ' 天').join('、') + '），剩下的自排不夠切到 6 天以內');
         }
         const run = runLength_(mine.map(b => b.date).concat([date]), date);
