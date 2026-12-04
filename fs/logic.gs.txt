@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.12.0';
+const VERSION = '2.12.1';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -466,20 +466,20 @@ function myLeaveAround_(email, month, types) {
 /**
  * 連續上班 7 天以上的區間：[[起, 迄, 天數]…]
  * 自排、公排（許願核准後變公排）和全公司公休算中斷；還沒核准的許願、特休、事假、病假都不算
- * 跨月：前、後一個月有自排紀錄才一起算（沒有紀錄＝還沒排，不算）
+ * 跨月：只往前接上個月的延續（上個月有紀錄才算）；不往後算下個月，下個月月初的連七等劃下個月時再判斷
  */
 function leaveRuns_(month, leaveDates, holidays) {
   const off = {};
   leaveDates.forEach(d => { off[d] = true; });
   Object.keys(holidays || {}).forEach(d => { off[d] = true; });
-  const prev = addMonths_(month, -1), next = addMonths_(month, 1);
+  const prev = addMonths_(month, -1);
   const has = m => leaveDates.some(d => d.slice(0, 7) === m);
-  const days = (has(prev) ? monthDays_(prev) : []).concat(monthDays_(month), has(next) ? monthDays_(next) : []);
+  const days = (has(prev) ? monthDays_(prev) : []).concat(monthDays_(month));
   const out = [];
   let start = null, last = null, n = 0;
   days.concat(['END']).forEach(d => {
     if (d !== 'END' && !off[d]) { if (!n) start = d; n++; last = d; return; }
-    if (n >= 7 && start.slice(0, 7) <= month && last.slice(0, 7) >= month) out.push([start, last, n]);
+    if (n >= 7 && last.slice(0, 7) === month) out.push([start, last, n]);
     n = 0;
   });
   return out;
