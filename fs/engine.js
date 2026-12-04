@@ -13,7 +13,7 @@
 (function () {
   'use strict';
   const C = window.LeaveCore;
-  const FS_VERSION = '1.3.6';
+  const FS_VERSION = '1.3.7';
   const OWNER = 'xemepark@gmail.com';
   const BOOK_HEADER = ['日期', 'Email', '姓名', '職位', '門市', '類型', '建立時間', '建立者'];
   const LOG_HEADER = ['時間', 'Email', '姓名', '動作', '內容'];
@@ -430,6 +430,13 @@
   function signIn() {
     const p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
+    // 手機（尤其 Claude、LINE 這類 App 內建瀏覽器）用登入小視窗常會跳到別的頁面回不來；
+    // 在 Firebase 網址（跟登入頁同網域）時直接用整頁跳轉登入，登入完會回到這一頁
+    const sameDomain = location.hostname === (window.FIREBASE_CONFIG.authDomain || '');
+    if (sameDomain && /iPhone|iPad|iPod|Android|Mobile|Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent || '')) {
+      auth.signInWithRedirect(p).catch(e => alert('登入失敗：' + (e.message || e.code)));
+      return;
+    }
     auth.signInWithPopup(p).catch(e => {
       // App 內建的瀏覽器（LINE、Claude…）常擋登入視窗；改跳轉登入在這些瀏覽器也會失敗，直接請他改用 Safari／Chrome
       if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment' || e.code === 'auth/web-storage-unsupported')) {
@@ -456,6 +463,8 @@
     disableAutoSelect() { try { sessionStorage.removeItem(AS_KEY); sessionStorage.removeItem(PICKED_KEY); } catch (e) {} if (!cfg && realEmail() === OWNER) return; auth.signOut().catch(() => {}); }
   } } };
 
+  // 跳轉登入回來時，有錯誤就顯示出來（成功的話 onAuthStateChanged 會接手）
+  auth.getRedirectResult().catch(e => { if (e && e.code && e.code !== 'auth/no-auth-event') alert('登入失敗：' + (e.message || e.code)); });
   let lastUid = null;
   auth.onAuthStateChanged(async user => {
     authUser = user || null;
