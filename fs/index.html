@@ -78,6 +78,7 @@
   .testbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:#ffe9e6;border:1.5px solid #c8553d;color:#8a2e1c;border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:13px}
   .testbar select,.testbar button{font:inherit;font-size:13px;border:1px solid #c8553d;border-radius:8px;padding:4px 8px;background:#fff;color:#8a2e1c;max-width:100%}
   .waitbox{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 18px;margin:6px 0 14px}
+.waitturn{text-align:left;margin:0 0 14px}
   .waitbox .ic{font-size:34px} .waitbox b{display:block;font-size:18px;margin:6px 0} .waitbox p{color:var(--sub);font-size:14px;margin:0 0 14px}
   .turnbox{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;background:var(--mgr-bg);color:var(--mgr)}
   .turnbox.go{background:var(--ok-bg);color:var(--ok);font-weight:700}
@@ -155,7 +156,7 @@
   .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--leave);border-radius:50%;animation:s 0.8s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
-<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261204a';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261207a';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 </head>
 <body>
 
@@ -184,7 +185,7 @@
 
     <div id="status" class="status"></div>
     <div id="turnBox" class="turnbox hidden"></div>
-    <div id="waitBox" class="waitbox hidden"><div class="ic">🔒</div><b id="waitTitle"></b><p>開放後就可以進來劃假和許願，請晚一點再回來看看。</p><button class="btn" id="waitReload">重新整理</button></div>
+    <div id="waitBox" class="waitbox hidden"><div class="ic">🔒</div><b id="waitTitle"></b><p>開放後就可以進來劃假和許願，請晚一點再回來看看。</p><div id="waitTurn" class="turnbox waitturn hidden"></div><button class="btn" id="waitReload">重新整理</button></div>
 
     <div id="mainArea">
     <div class="counts">
@@ -471,6 +472,17 @@ function render(d){
   $('#mainArea').classList.toggle('hidden', waiting);
   if (waiting){
     $('#waitTitle').textContent = Number(m) + ' 月劃假還沒對你開放';
+    // 看得到現在輪到誰、自己排第幾
+    const tv = d.turn, wt = $('#waitTurn');
+    wt.innerHTML = '';
+    wt.classList.toggle('hidden', !(tv.list && tv.list.length));
+    if (tv.list && tv.list.length){
+      wt.appendChild(el('div', '', '目前輪到 ' + (tv.turnName || '—') + ' 劃假中' + (tv.myIndex ? '，你排在第 ' + tv.myIndex + ' 位' : '')));
+      const ol = el('ol');
+      tv.list.forEach(p => ol.appendChild(el('li', (p.turn ? 'turn' : '') + (p.me ? ' me' : ''), p.name + (p.submitted ? '　✓ 已送出' : p.turn ? '　← 劃假中' : ''))));
+      wt.appendChild(ol);
+      if (tv.free) wt.appendChild(el('div', '', '名單上的人都送出後，其他人就可以自由劃'));
+    }
     $('#status').classList.add('hidden');
     if (state.sel) closeSheet();
   } else $('#status').classList.remove('hidden');

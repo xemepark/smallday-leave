@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.12.1';
+const VERSION = '2.12.2';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -431,13 +431,13 @@ function turnView_(me, month) {
   const nameOf = e => { const p = staff.find(x => normEmail_(x.email) === e); return p ? p.name + (all && p.store ? '（' + p.store + '）' : '') : e; };
   out.free = orderFree_(orders, g);
   out.freeNow = out.free && !t;
-  out.waiting = !out.submitted && !!t && t !== me.email;   // 還沒輪到：同仁畫面整個先不給看
-  if (out.waiting) return { active: true, waiting: true, submitted: false };
+  out.waiting = !out.submitted && !!t && t !== me.email;   // 還沒輪到：月曆、名額都不給看，只給看順序（現在輪到誰）
   out.myIndex = list.indexOf(me.email) + 1;
   out.total = list.length;
   out.isMyTurn = t === me.email || !t;
   out.turnName = t ? nameOf(t) : '';
   out.list = list.map(e => ({ name: nameOf(e), submitted: !!subs[e], turn: e === t, me: e === me.email }));
+  if (out.waiting) return { active: true, waiting: true, submitted: false, scope: out.scope, turnName: out.turnName, myIndex: out.myIndex, total: out.total, list: out.list, free: out.free };
   return out;
 }
 /** 這個月會連續上班 7 天以上的區間：[[起, 迄, 天數]…]（公休日算放假） */
