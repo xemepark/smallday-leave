@@ -111,11 +111,13 @@ body.ro #pubBtn,body.ro #unpubBtn,body.ro #tabs [data-v]:not([data-v=out]),body.
 .crow .ct{display:inline-block;font-size:12px;border-radius:6px;padding:1px 6px;margin-left:6px;background:var(--line);color:var(--mute);font-weight:500}.crow .ct.hot{background:#f8e1dc;color:var(--hot)}.crow.off{opacity:.6}
 .ib{display:inline-block;font-size:11px;line-height:1.4;padding:0 4px;border-radius:4px;background:var(--mute);color:var(--bg);font-weight:700;margin-right:3px}.itl{color:var(--mute)!important;font-weight:700}
 @media(min-width:701px){.sh{grid-template-columns:minmax(130px,1.2fr) repeat(4,minmax(100px,1fr))}.sh .loc{grid-row:span 2}}
+.rlogin{width:260px;min-height:46px;border-radius:23px;font-size:16px;margin:4px auto 10px;display:block}.rlogin[hidden]{display:none}
+.inapp{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-size:14px;line-height:1.6}.inapp[hidden]{display:none}.inapp .cp{display:flex;gap:6px}.inapp input{flex:1;min-width:0;font:inherit;font-size:13px}
 </style>
 </head>
 <body>
 <header class="top">
-  <div><h1>小日子派工系統</h1><p class="sub"><span id="ver">v1.6.0</span> · <span id="who">未登入</span> · <span id="sync" class="sync">—</span> <button id="logout" class="lk btnlk" hidden>登出</button></p></div>
+  <div><h1>小日子派工系統</h1><p class="sub"><span id="ver">v1.6.1</span> · <span id="who">未登入</span> · <span id="sync" class="sync">—</span> <button id="logout" class="lk btnlk" hidden>登出</button></p></div>
   <nav class="tabs" id="tabs">
     <button data-v="cal" class="on">月曆預排</button><button data-v="week">週派工</button><button data-v="out">班表預覽</button><button data-v="data">資料設定</button><a id="toLeave" class="tablk" href="admin.html#roster">劃假後台 ↗</a>
   </nav>
@@ -153,7 +155,7 @@ body.ro #pubBtn,body.ro #unpubBtn,body.ro #tabs [data-v]:not([data-v=out]),body.
     </div>
   </section>
 </main>
-<div id="login" class="login" hidden><div class="lbox"><h2>小日子派工系統</h2><p>請用 Google 帳號登入。劃假管理員和有授權的人可以使用。</p><div id="gbtn"></div><p id="loginMsg" class="lmsg"></p></div></div>
+<div id="login" class="login" hidden><div class="lbox"><h2>小日子派工系統</h2><p>請用 Google 帳號登入。劃假管理員和有授權的人可以使用。</p><button id="rlogin" class="pri rlogin" hidden>用 Google 帳號登入</button><div id="gbtn"></div><div id="inapp" class="inapp" hidden><b>這個 App 裡沒辦法登入 Google</b><p>請改用 Safari 或 Chrome 打開：按右上角「⋯／分享」選「在 Safari 中打開」，或複製網址貼到 Safari。</p><div class="cp"><input id="inappUrl" readonly><button id="inappCopy">複製</button></div></div><p id="loginMsg" class="lmsg"></p></div></div>
 <div id="busy" class="busy" hidden><div class="spin"></div></div>
 <div id="toast" class="toast" hidden></div>
 <div id="calDrawer" class="drawer" hidden>
@@ -186,7 +188,7 @@ const CONFIG={
   CLIENT_ID:'780487399205-t8rnesc1nh8d3f58vdtglslai5ui6l0t.apps.googleusercontent.com',
   CENTERS_URL:'https://docs.google.com/spreadsheets/d/1WlFSbmEnhAK2oJUXt3w_SHfehW-aCqxwask-sJPT0O0/edit'
 };
-const VERSION='1.6.0';
+const VERSION='1.6.1';
 const WD='日一二三四五六';
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -236,12 +238,40 @@ function handleErr(e){
 function tokenExpired(t){try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return p.exp*1000<Date.now()+60000}catch(e){return true}}
 function showLogin(msg){$('login').hidden=false;$('loginMsg').textContent=msg||''}
 function logout(msg){AUTH.token=null;AUTH.me=null;AUTH.role='';document.body.classList.remove('ro');store.del('token');if(window.google)google.accounts.id.disableAutoSelect();$('logout').hidden=true;$('who').textContent='未登入';showLogin(msg)}
+/* ---------- 手機用整頁跳轉登入（不開小視窗） ---------- */
+const UA=navigator.userAgent||'';
+const IS_MOBILE=/iPhone|iPad|iPod|Android|Mobile/i.test(UA);
+const IN_APP=/Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|; wv\)/i.test(UA);
+const PAGE_URL=location.origin+location.pathname;
+function rand(){const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function redirectLogin(){
+  const n=rand();try{localStorage.setItem('oidc_nonce',n)}catch(e){}
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CONFIG.CLIENT_ID,redirect_uri:PAGE_URL,response_type:'id_token',scope:'openid email profile',nonce:n,state:n,prompt:'select_account'});
+}
+/** 從 Google 跳回來時，網址 # 後面帶著登入憑證 */
+function takeRedirect(){
+  const hs=location.hash||'';if(!/id_token=|error=/.test(hs))return null;
+  const p=new URLSearchParams(hs.slice(1));history.replaceState(null,'',PAGE_URL+location.search);
+  let want='';try{want=localStorage.getItem('oidc_nonce')||'';localStorage.removeItem('oidc_nonce')}catch(e){}
+  if(p.get('error')){setTimeout(()=>showLogin(p.get('error')==='access_denied'?'登入已取消':'登入沒有完成，請再試一次'),0);return null}
+  const t=p.get('id_token')||'';
+  try{const pl=JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));if(!want||p.get('state')!==want||pl.nonce!==want)throw 0}catch(e){setTimeout(()=>showLogin('登入驗證失敗，請再試一次'),0);return null}
+  return t;
+}
+const REDIRECT_TOKEN=takeRedirect();
+function setupLoginUi(){
+  $('rlogin').hidden=!(IS_MOBILE&&!IN_APP);$('rlogin').onclick=redirectLogin;
+  $('gbtn').hidden=IS_MOBILE||IN_APP;
+  if(IN_APP){$('inapp').hidden=false;$('inappUrl').value=PAGE_URL;$('inappCopy').onclick=()=>{$('inappUrl').select();try{navigator.clipboard.writeText(PAGE_URL)}catch(e){document.execCommand('copy')}$('inappCopy').textContent='已複製'}}
+}
 window.onGsiLoad=function(){
+  setupLoginUi();
+  if(REDIRECT_TOKEN){setToken(REDIRECT_TOKEN);try{google.accounts.id.initialize({client_id:CONFIG.CLIENT_ID,callback:r=>setToken(r.credential)})}catch(e){}return}
   if(CONFIG.DISPATCH_API.indexOf('請填入')===0){showLogin('網頁還沒設定派工系統的 API 網址，請洽管理員');return}
   google.accounts.id.initialize({client_id:CONFIG.CLIENT_ID,callback:r=>setToken(r.credential),auto_select:true,cancel_on_tap_outside:false});
   google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',shape:'pill',text:'signin_with',locale:'zh-TW',width:260});
   const saved=store.get('token');
-  if(saved&&!tokenExpired(saved))setToken(saved);else{showLogin('');google.accounts.id.prompt()}
+  if(saved&&!tokenExpired(saved))setToken(saved);else{showLogin('');if(!IS_MOBILE&&!IN_APP)google.accounts.id.prompt()}
 };
 function setToken(t){AUTH.token=t;store.set('token',t);start()}
 async function start(){
