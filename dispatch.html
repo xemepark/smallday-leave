@@ -109,11 +109,13 @@ body.ro #pubBtn,body.ro #unpubBtn,body.ro #tabs [data-v]:not([data-v=out]),body.
 .cday{margin:14px 0 4px;font-weight:700;font-size:15px}.crow{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin:6px 0;background:var(--card)}
 .crow input{width:20px;min-height:20px;margin-top:2px;flex:none}.crow .cm{flex:1;min-width:0}.crow .cs{font-weight:600}.crow .co{font-size:12px;color:var(--mute);word-break:break-all;margin-top:2px}
 .crow .ct{display:inline-block;font-size:12px;border-radius:6px;padding:1px 6px;margin-left:6px;background:var(--line);color:var(--mute);font-weight:500}.crow .ct.hot{background:#f8e1dc;color:var(--hot)}.crow.off{opacity:.6}
+.ib{display:inline-block;font-size:11px;line-height:1.4;padding:0 4px;border-radius:4px;background:var(--mute);color:var(--bg);font-weight:700;margin-right:3px}.itl{color:var(--mute)!important;font-weight:700}
+@media(min-width:701px){.sh{grid-template-columns:minmax(130px,1.2fr) repeat(4,minmax(100px,1fr))}.sh .loc{grid-row:span 2}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div><h1>小日子派工系統</h1><p class="sub"><span id="ver">v1.5.0</span> · <span id="who">未登入</span> · <span id="sync" class="sync">—</span> <button id="logout" class="lk btnlk" hidden>登出</button></p></div>
+  <div><h1>小日子派工系統</h1><p class="sub"><span id="ver">v1.6.0</span> · <span id="who">未登入</span> · <span id="sync" class="sync">—</span> <button id="logout" class="lk btnlk" hidden>登出</button></p></div>
   <nav class="tabs" id="tabs">
     <button data-v="cal" class="on">月曆預排</button><button data-v="week">週派工</button><button data-v="out">班表預覽</button><button data-v="data">資料設定</button><a id="toLeave" class="tablk" href="admin.html#roster">劃假後台 ↗</a>
   </nav>
@@ -124,7 +126,7 @@ body.ro #pubBtn,body.ro #unpubBtn,body.ro #tabs [data-v]:not([data-v=out]),body.
     <div class="bar r2"><div class="seg" role="group" aria-label="檢視"><button id="modeM" class="on">月</button><button id="modeW">週</button></div><span class="mc"><button id="copyM" class="pri">複製上月</button></span><span class="sp"></span><div class="ur" role="group" aria-label="復原與重做"><button id="undoM" disabled>↶ 復原</button><button id="redoM" disabled>重做 ↷</button></div></div>
     <div class="bar" id="wkRow" hidden><span class="wkc"><button id="thisW">本週</button><button id="nextWk">下週</button><button id="nextWk2">下下週</button></span></div>
     <p class="hint" id="calMsg"></p>
-    <div class="lg"><span><i></i>拍攝</span><span><i class="pk"></i>挑片</span><span><b class="ab">助</b>攝影助理</span><span class="wn">紅框＝待補人員</span></div>
+    <div class="lg"><span><i></i>拍攝</span><span><i class="pk"></i>挑片</span><span><b class="ab">助</b>攝影助理</span><span><b class="ib">實</b>實習</span><span class="wn">紅框＝待補人員</span></div>
     <div class="cal" id="cal"></div>
   </section>
   <section id="v-week" class="view" hidden>
@@ -132,12 +134,12 @@ body.ro #pubBtn,body.ro #unpubBtn,body.ro #tabs [data-v]:not([data-v=out]),body.
     <div class="bar"><button id="thisW2">本週</button><button id="nextW2">下週</button><button id="nextW3">下下週</button><span class="sp"></span><div class="ur" role="group" aria-label="復原與重做"><button id="undoW" disabled>↶ 復原</button><button id="redoW" disabled>重做 ↷</button></div></div>
     <div class="bar"><button id="calW" class="calbtn">抓這週的行事曆案件</button></div>
     <p class="hint" id="wMsg"></p>
-    <div class="lg"><span><i></i>拍攝</span><span><i class="pk"></i>挑片</span><span><b class="ab">助</b>攝影助理</span><span class="wn">紅框＝待補人員</span></div>
+    <div class="lg"><span><i></i>拍攝</span><span><i class="pk"></i>挑片</span><span><b class="ab">助</b>攝影助理</span><span><b class="ib">實</b>實習</span><span class="wn">紅框＝待補人員</span></div>
     <div id="week"></div>
   </section>
   <section id="v-out" class="view" hidden>
     <div class="bar"><button id="prevO" aria-label="上一週">‹</button><h2 id="oTitle"></h2><button id="nextO" aria-label="下一週">›</button><span class="sp"></span><span id="pubSt" class="pubst"></span><button id="unpubBtn" class="lk btnlk" hidden>取消公布</button><button id="pubBtn" class="pri">公布本週</button><button id="copyOut">複製文字</button></div>
-    <p class="hint" id="oMsg">紅字為業務，綠字(助)為攝影助理。排好後按「公布本週」，看班表的同仁才看得到這週；公布後再修改，要按「重新公布」才會更新。</p>
+    <p class="hint" id="oMsg">紅字為業務，綠字(助)為攝影助理，灰字(實)為實習。排好後按「公布本週」，看班表的同仁才看得到這週；公布後再修改，要按「重新公布」才會更新。</p>
     <div id="out"></div>
   </section>
   <section id="v-data" class="view" hidden>
@@ -184,7 +186,7 @@ const CONFIG={
   CLIENT_ID:'780487399205-t8rnesc1nh8d3f58vdtglslai5ui6l0t.apps.googleusercontent.com',
   CENTERS_URL:'https://docs.google.com/spreadsheets/d/1WlFSbmEnhAK2oJUXt3w_SHfehW-aCqxwask-sJPT0O0/edit'
 };
-const VERSION='1.5.0';
+const VERSION='1.6.0';
 const WD='日一二三四五六';
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -205,10 +207,10 @@ const KINDS=['新生兒','孕婦','百天收涎','抓周','全家福','活動','
 const KCODE={'新生兒':'新','孕婦':'孕','百天收涎':'百','抓周':'周','全家福':'全','活動':'活','證件照':'證','形象照':'形','公差':'公','其他':'其'};
 const kc=k=>KCODE[k]||k;
 const undated=p=>{if(!p.link)return false;const s=findEv(p.link);return !!(s&&s.e.pickMode==='later'&&!s.e.pickDate)};
-const warnOf=e=>e.type==='pick'?[...(undated(e)?['挑片日期未定']:[]),...(e.sales?[]:['未指派挑片人員'])]:[...(e.ph?[]:['缺攝影師']),...(e.as||e.asst?[]:['缺安撫師或助理']),...(e.pickMode==='later'&&!e.pickDate?['改天挑未填日期']:[])];
+const warnOf=e=>e.type==='pick'?[...(undated(e)?['挑片日期未定']:[]),...(e.sales?[]:['未指派挑片人員'])]:[...(e.ph?[]:['缺攝影師']),...(e.as||e.as2||e.asst?[]:['缺安撫師或助理']),...(e.pickMode==='later'&&!e.pickDate?['改天挑未填日期']:[])];
 const pkTag=(s,k)=>s.e.pickMode==='later'&&!s.e.pickDate?'(日期未定)':s.d===k&&s.e.pickMode==='same'?'(當天挑)':'('+wdOf(s.d)+')';
 const nameOf=e=>e.loc+(e.type==='shoot'&&e.kind?'-'+e.kind:'')+(e.title?'・'+e.title:'');
-const ev=o=>Object.assign({id:nid(),type:'shoot',kind:'新生兒',loc:'',n:'',title:'',note:'',temp:false,allDay:false,start:'',end:'',ph:'',as:'',asst:'',sales:'',pickMode:'same',pickDate:'',link:''},o);
+const ev=o=>Object.assign({id:nid(),type:'shoot',kind:'新生兒',loc:'',n:'',title:'',note:'',temp:false,allDay:false,start:'',end:'',ph:'',ph2:'',as:'',as2:'',asst:'',intern:'',sales:'',pickMode:'same',pickDate:'',link:''},o);
 
 let S={centers:[],studios:[],staff:[],leave:{},days:{}};
 /* ===== 連線、登入、載入、儲存 ===== */
@@ -250,7 +252,7 @@ async function start(){
     if(me.leaveAdmin===false){$('toLeave').href='index.html';$('toLeave').textContent='劃假系統 ↗';{const tp=$('toPerm');if(tp)tp.parentElement.innerHTML='劃假管理員自動可以編輯派工；派工權限由劃假管理員在劃假後台設定。'}}// 舊版後端沒有 role，只有管理員能登入
     if(RO()){document.body.classList.add('ro');view='out';curW=mondayOf(ymd(new Date()));
       for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.v==='out');$('tabs').querySelector('[data-v=out]').textContent='班表';
-      for(const v of document.querySelectorAll('.view'))v.hidden=v.id!=='v-out';$('oMsg').textContent='紅字為業務，綠字(助)為攝影助理。只看得到已公布的週。'}$('login').hidden=true;$('who').textContent=(me.name||me.email||'已登入');$('logout').hidden=false;
+      for(const v of document.querySelectorAll('.view'))v.hidden=v.id!=='v-out';$('oMsg').textContent='紅字為業務，綠字(助)為攝影助理，灰字(實)為實習。只看得到已公布的週。'}$('login').hidden=true;$('who').textContent=(me.name||me.email||'已登入');$('logout').hidden=false;
     const c=await api('centers');setCenters(c.centers);
     await ensureMonths(monthsAround(ymd(new Date(cy,cm,15))));
     refresh();undoBtns();startPoll();
@@ -427,7 +429,8 @@ function redo(){const a=REDO.pop();if(!a)return;lastLabel='重做：'+a.label;UN
 for(const s of ['M','W','D']){$('undo'+s).onclick=undo;$('redo'+s).onclick=redo}
 
 /* ---------- 月曆 ---------- */
-function staffOf(e){return e.type==='pick'?[e.sales]:[e.ph,e.as,e.asst]}
+const SF=['ph','ph2','as','as2','asst','intern'];
+function staffOf(e){return e.type==='pick'?[e.sales]:SF.map(f=>e[f])}
 function chip(e,k){
   const lv=S.leave[k]||[],ppl=staffOf(e).filter(Boolean),off=ppl.filter(n=>lv.includes(n));
   let lab='';
@@ -436,8 +439,8 @@ function chip(e,k){
   else lab='<span class="k s">拍攝</span>'+esc(e.loc)+(e.n?esc(e.n):'');
   const W=warnOf(e);
   return '<span class="chip'+(e.type==='pick'?' pk':'')+(e.temp?' t':'')+(W.length?' w':'')+'" data-id="'+e.id+'" role="button" tabindex="0"'+(W.length?' title="'+esc(W.join('、'))+'"':'')+'><span class="nm">'+lab+(e.type==='shoot'&&e.kind?'-'+esc(kc(e.kind)):'')+(e.title?'・'+esc(e.title):'')+
-    (ppl.length?' <small>'+ppl.map(n=>{const isA=e.type==='shoot'&&n===e.asst&&n!==e.ph&&n!==e.as,o=lv.includes(n);
-      return (isA?'<b class="ab">助</b>':'')+(o?'<span class="lvn" title="'+esc(n)+' 當天休假">'+esc(n)+'(休)</span>':isA?'<span class="asl">'+esc(n)+'</span>':esc(n))}).join('/')+'</small>':'')+T2+(W.length?' <small class="wn">⚠'+esc(W.join('、'))+'</small>':'')+
+    (ppl.length?' <small>'+ppl.map(n=>{const main=[e.ph,e.ph2,e.as,e.as2].includes(n),isA=e.type==='shoot'&&n===e.asst&&!main,isI=e.type==='shoot'&&n===e.intern&&!main&&n!==e.asst,o=lv.includes(n);
+      return (isA?'<b class="ab">助</b>':isI?'<b class="ib">實</b>':'')+(o?'<span class="lvn" title="'+esc(n)+' 當天休假">'+esc(n)+'(休)</span>':isA?'<span class="asl">'+esc(n)+'</span>':isI?'<span class="itl">'+esc(n)+'</span>':esc(n))}).join('/')+'</small>':'')+T2+(W.length?' <small class="wn">⚠'+esc(W.join('、'))+'</small>':'')+
     '</span><button class="x" data-del="'+e.id+'" aria-label="刪除 '+esc(e.loc)+'">×</button></span>';
 }
 function renderCal(){
@@ -470,7 +473,7 @@ function copyMonth(){
     const d=new Date(cy,cm,i),k=ymd(d),arr=byWd[d.getDay()]||[],src=arr[Math.min(Math.ceil(i/7),arr.length)-1],lv=S.leave[k]||[];
     const keep=(S.days[k]||[]).filter(x=>x.link&&(()=>{const s=findEv(x.link);return s&&!inMonth(s.d)})());
     const cp=(full[src]||[]).filter(x=>!x.link&&(S.centers.includes(x.loc)||(inc&&isStudio(x.loc)))).map(x=>{n++;const st=isStudio(x.loc);
-      const e=ev({type:x.type,kind:x.kind||'新生兒',loc:x.loc,title:x.title||'',allDay:st?isAll(x):true,start:st?x.start||'':'',end:st?x.end||'':'',ph:x.ph||'',as:x.as||'',asst:x.asst||'',sales:x.type==='pick'?x.sales||'':'',
+      const e=ev({type:x.type,kind:x.kind||'新生兒',loc:x.loc,title:x.title||'',allDay:st?isAll(x):true,start:st?x.start||'':'',end:st?x.end||'':'',...Object.fromEntries(SF.map(f=>[f,x[f]||''])),sales:x.type==='pick'?x.sales||'':'',
         pickMode:x.type==='shoot'?x.pickMode||'same':'none',pickDate:x.pickMode==='later'&&x.pickDate?add(k,(pd(x.pickDate)-pd(src))/864e5):''});
       warn+=staffOf(e).filter(p=>p&&lv.includes(p)).length;if(e.pickMode!=='none')later.push([e,k]);return e});
     S.days[k]=cp.concat(keep);
@@ -482,11 +485,11 @@ function copyMonth(){
 }
 
 /* ---------- 共用：人員選單與欄位更新 ---------- */
-const ROLES={ph:['攝影師'],as:['安撫師'],asst:['攝影助理'],sales:['業務']};
-const LBL={ph:'攝影師',as:'安撫師',asst:'攝影助理',sales:'業務'};
+const ROLES={ph:['攝影師'],ph2:['攝影師'],as:['安撫師'],as2:['安撫師'],asst:['攝影助理'],intern:[''],sales:['業務']};
+const LBL={ph:'攝影師',ph2:'攝影師',as:'安撫師',as2:'安撫師',asst:'攝影助理',intern:'實習',sales:'業務'};
 // 當天各人已排的工作（排除正在編輯的這筆）
 function busyOf(d,except){const m={};for(const e of S.days[d]||[]){if(e.id===except)continue;
-  const ps=e.type==='pick'?[[e.sales,'挑']]:[[e.ph,'拍'],[e.as,'安'],[e.asst,'助']];
+  const ps=e.type==='pick'?[[e.sales,'挑']]:[[e.ph,'拍'],[e.ph2,'拍'],[e.as,'安'],[e.as2,'安'],[e.asst,'助'],[e.intern,'實']];
   for(const [n,c] of ps)if(n)(m[n]||(m[n]=[])).push(e.loc+' '+c)}return m}
 const ROLE_ORDER=['攝影師','安撫師','攝影助理','業務'];
 // 人員選單：本欄職務排第一；每個職務內依「上班未排 → 上班已排（註明）→ 未上班（註明）」排序
@@ -498,15 +501,15 @@ function sel(f,val,d,id,bad,miss){
     return '<option value="'+esc(x.name)+'"'+(x.name===val?' selected':'')+'>'+esc(x.name)+esc(t)+'</option>'};
   const groups=roles.map(r=>{const L=S.staff.filter(x=>(x.role||'其他')===r).sort((a,b)=>rank(a)-rank(b));
     if(!L.length)return '';const free=L.filter(x=>!rank(x)).length;
-    return '<optgroup label="'+esc(r)+(r===mine?'（本欄職務）':'')+'・可排 '+free+' 人">'+L.map(o).join('')+'</optgroup>'}).join('');
-  return '<select data-id="'+id+'" data-f="'+f+'" class="'+(f==='asst'?'as ':'')+(bad?'bad':!val&&miss?'miss':'')+'"'+(bad||(!val&&miss)?' title="'+esc(bad||miss)+'"':'')+'><option value="">—</option>'+groups+'</select>';
+    return '<optgroup label="'+esc(r)+(mine&&r===mine?'（本欄職務）':'')+'・可排 '+free+' 人">'+L.map(o).join('')+'</optgroup>'}).join('');
+  return '<select data-id="'+id+'" data-f="'+f+'" class="'+(f==='asst'?'as ':f==='intern'?'it ':'')+(bad?'bad':!val&&miss?'miss':'')+'"'+(bad||(!val&&miss)?' title="'+esc(bad||miss)+'"':'')+'><option value="">—</option>'+groups+'</select>';
 }
 const TEXT=['loc','title','note','n','homeAddr'];
 function setField(id,f,el){
   const r=findEv(id);if(!r)return false;const e=r.e,v=el.type==='checkbox'?el.checked:el.value;lastLabel='修改 '+md(r.d)+' '+(e.loc||'事件');
   if(f==='n')e.n=v===''?'':+v;
   else if(f==='homeAddr'){e.loc='客戶家'+(v.trim()?'・'+v.trim():'');syncPick(e,r.d)}
-  else if(f==='type'){if(e.link)return false;e.type=v;if(v==='pick'){e.pickMode='none';e.pickDate='';e.ph=e.as=e.asst=''}else e.pickMode='same';syncPick(e,r.d)}
+  else if(f==='type'){if(e.link)return false;e.type=v;if(v==='pick'){e.pickMode='none';e.pickDate='';e.ph=e.ph2=e.as=e.as2=e.asst=e.intern=''}else e.pickMode='same';syncPick(e,r.d)}
   else if(f==='pickMode'){e.pickMode=v;if(v==='later'){if(!e.pickDate)e.pickDate=add(r.d,1)}else e.pickDate='';syncPick(e,r.d)}
   else if(f==='pickDate'){e.pickDate=v;syncPick(e,r.d)}
   else if(f==='linkDate'){const s=e.link&&findEv(e.link);if(!s)return false;if(!v){s.e.pickMode='later';s.e.pickDate='';syncPick(s.e,s.d);save();return true}if(v===s.d){s.e.pickMode='same';s.e.pickDate=''}else{s.e.pickMode='later';s.e.pickDate=v}syncPick(s.e,s.d)}
@@ -549,9 +552,10 @@ function edBox(e,d){
     '<label class="w">備註<input data-id="'+e.id+'" data-f="note" value="'+esc(e.note)+'" placeholder="例如：安撫娃娃11:00、退房日、記得戴髮帽"></label>';
   if(pk)h+='<label>業務'+sel('sales',e.sales,d,e.id,bad(e.sales),'尚未指派挑片人員')+'</label><span></span>';
   else{
-    const mA=e.as||e.asst?'':'安撫師或助理至少一位';
-    h+='<label>攝影師'+sel('ph',e.ph,d,e.id,bad(e.ph),'尚未安排攝影師')+'</label><label>安撫師'+sel('as',e.as,d,e.id,bad(e.as),mA)+'</label>'+
-      '<label><b class="ab">助</b>攝影助理'+sel('asst',e.asst,d,e.id,bad(e.asst),mA)+'</label>'+
+    const mA=e.as||e.as2||e.asst?'':'安撫師或助理至少一位';
+    h+='<label>攝影師'+sel('ph',e.ph,d,e.id,bad(e.ph),'尚未安排攝影師')+'</label><label>攝影師（第二位）'+sel('ph2',e.ph2,d,e.id,bad(e.ph2),'')+'</label>'+
+      '<label>安撫師'+sel('as',e.as,d,e.id,bad(e.as),mA)+'</label><label>安撫師（第二位）'+sel('as2',e.as2,d,e.id,bad(e.as2),'')+'</label>'+
+      '<label><b class="ab">助</b>攝影助理'+sel('asst',e.asst,d,e.id,bad(e.asst),mA)+'</label><label><b class="ib">實</b>實習'+sel('intern',e.intern,d,e.id,bad(e.intern),'')+'</label>'+
       '<label>挑片<select data-id="'+e.id+'" data-f="pickMode"><option value="same"'+(e.pickMode==='same'?' selected':'')+'>當天挑</option><option value="later"'+(e.pickMode==='later'?' selected':'')+'>改天挑</option><option value="none"'+(e.pickMode==='none'?' selected':'')+'>不挑片</option></select></label>'+
       (()=>{if(e.pickMode==='none')return '';const lk=linked(e.id),lv2=lk?S.leave[lk.d]||[]:[],sv=lk?lk.e.sales:'';
         const s='<label>挑片業務'+(lk?sel('sales',sv,lk.d,lk.e.id,sv&&lv2.includes(sv)?sv+' 挑片當天休假':'','尚未指派挑片人員'):'<input disabled value="—">')+'</label>';
@@ -596,13 +600,13 @@ $('cal').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;c
 /* ---------- 週派工 ---------- */
 function issuesFor(d){
   const lv=S.leave[d]||[],cnt={},sc={},L=S.days[d]||[];
-  for(const e of L)if(e.type==='shoot')for(const n of [e.ph,e.as,e.asst])if(n)cnt[n]=(cnt[n]||0)+1;
+  for(const e of L)if(e.type==='shoot')for(const n of new Set(staffOf(e).filter(Boolean)))cnt[n]=(cnt[n]||0)+1;
   for(const e of L){const s=e.type==='pick'?e.sales:e.pickMode==='same'?e.sales:'';if(s)sc[s]=(sc[s]||0)+1}
   return{p:n=>!n?'':lv.includes(n)?n+' 當天休假':cnt[n]>1?n+' 同一天被排了 '+cnt[n]+' 場':'',
          s:n=>!n?'':lv.includes(n)?n+' 當天休假':sc[n]>2?n+' 當天挑片 '+sc[n]+' 場':''};
 }
 let wMode='preview';
-function dupsOf(d){const cnt={};for(const e of S.days[d]||[])if(e.type==='shoot')for(const n of new Set([e.ph,e.as,e.asst].filter(Boolean)))cnt[n]=(cnt[n]||0)+1;return Object.keys(cnt).filter(n=>cnt[n]>1).map(n=>n+' 重複 '+cnt[n]+' 場')}
+function dupsOf(d){const cnt={};for(const e of S.days[d]||[])if(e.type==='shoot')for(const n of new Set(staffOf(e).filter(Boolean)))cnt[n]=(cnt[n]||0)+1;return Object.keys(cnt).filter(n=>cnt[n]>1).map(n=>n+' 重複 '+cnt[n]+' 場')}
 function renderWeekPreview(){
   let h='',nw=0,nd=0,nl=0;
   for(let i=0;i<7;i++){
@@ -632,13 +636,16 @@ function renderWeek(){
         h+='<div class="sh pk'+(e.temp?' t':'')+(e.sales?'':' w')+'">'+head+'<div class="fl"><label>業務</label>'+sel('sales',e.sales,d,e.id,b,'尚未指派挑片人員')+'</div><div class="fl src">'+(s?(undated(e)?'改天挑・日期未定：'+md(s.d)+' '+esc(s.e.loc)+' 拍攝':s.d===d?'當天挑：同日 '+esc(s.e.loc)+' 拍攝':'改天挑：'+md(s.d)+'（'+wdOf(s.d)+'）'+esc(s.e.loc)+' 拍攝'):'手動新增的挑片')+'</div></div>';
         continue;
       }
-      const a=is.p(e.ph),b=is.p(e.as),c=is.p(e.asst),lk=e.pickMode==='same'?linked(e.id):null,sb=lk?is.s(lk.e.sales):'';
-      const mA=e.as||e.asst?'':'安撫師或助理至少一位',lkw=lk&&!lk.e.sales;
-      issues+=!!a+!!b+!!c;empty+=!e.ph+!mA+!!lkw;
+      const a=is.p(e.ph),a2=is.p(e.ph2),b=is.p(e.as),b2=is.p(e.as2),c=is.p(e.asst),c2=is.p(e.intern),lk=e.pickMode==='same'?linked(e.id):null,sb=lk?is.s(lk.e.sales):'';
+      const mA=e.as||e.as2||e.asst?'':'安撫師或助理至少一位',lkw=lk&&!lk.e.sales;
+      issues+=!!a+!!a2+!!b+!!b2+!!c+!!c2;empty+=!e.ph+!!mA+!!lkw;
       h+='<div class="sh'+(e.temp?' t':'')+(warnOf(e).length||lkw?' w':'')+'">'+head+
       '<div class="fl"><label>攝影師</label>'+sel('ph',e.ph,d,e.id,a,'尚未安排攝影師')+'</div>'+
+      '<div class="fl"><label>攝影師（第二位）</label>'+sel('ph2',e.ph2,d,e.id,a2,'')+'</div>'+
       '<div class="fl"><label>安撫師</label>'+sel('as',e.as,d,e.id,b,mA)+'</div>'+
+      '<div class="fl"><label>安撫師（第二位）</label>'+sel('as2',e.as2,d,e.id,b2,'')+'</div>'+
       '<div class="fl"><label><b class="ab">助</b>攝影助理</label>'+sel('asst',e.asst,d,e.id,c,mA)+'</div>'+
+      '<div class="fl"><label><b class="ib">實</b>實習</label>'+sel('intern',e.intern,d,e.id,c2,'')+'</div>'+
       '<div class="fl"><label>挑片</label><select data-id="'+e.id+'" data-f="pickMode"><option value="same"'+(e.pickMode==='same'?' selected':'')+'>當天挑</option><option value="later"'+(e.pickMode==='later'?' selected':'')+'>改天挑</option><option value="none"'+(e.pickMode==='none'?' selected':'')+'>不挑片</option></select></div>'+
       '<div class="fl">'+(e.pickMode==='same'?'<label>業務（當天挑）</label>'+(lk?sel('sales',lk.e.sales,d,lk.e.id,sb,'尚未指派挑片人員'):'<input disabled value="—">'):e.pickMode==='later'?'<label>挑片日期</label><input type="date" data-id="'+e.id+'" data-f="pickDate" value="'+esc(e.pickDate)+'" min="'+d+'"'+(e.pickDate?'':' class="miss" title="請填挑片日期"')+'>':'<label>業務</label><input disabled value="—">')+'</div></div>';
     }
@@ -664,7 +671,7 @@ function refDayCore(d){
   for(const e of [...(S.days[d]||[])]){
     if(e.link)continue;const r=prevOf(e);if(!r)continue;const p=r.p;
     if(e.type==='pick'){if(!e.sales&&ok(p.sales)){e.sales=p.sales;n++}continue}
-    for(const f of ['ph','as','asst'])if(!e[f]&&ok(p[f])){e[f]=p[f];n++}
+    for(const f of SF)if(!e[f]&&ok(p[f])){e[f]=p[f];n++}
     if(p.pickMode==='later'&&e.pickMode==='same'&&p.pickDate&&!(linked(e.id)||{e:{}}).e.sales){e.pickMode='later';e.pickDate=add(d,(pd(p.pickDate)-pd(r.k))/864e5);syncPick(e,d);n++}
     if(e.pickMode!=='none'){const me=linked(e.id),pl=linked(p.id);if(me&&pl&&!me.e.sales&&pl.e.sales&&!(S.leave[me.d]||[]).includes(pl.e.sales)){me.e.sales=pl.e.sales;n++}}
   }
@@ -680,7 +687,7 @@ function refDay(d){
   if(!own.length){const lv=S.leave[d]||[];
     for(const x of (S.days[src]||[]).filter(x=>!x.link)){added++;
       const e=ev({type:x.type,kind:x.kind||'新生兒',loc:x.loc,title:x.title||'',allDay:isAll(x),start:x.start||'',end:x.end||'',
-        ph:lv.includes(x.ph)?'':x.ph||'',as:lv.includes(x.as)?'':x.as||'',asst:lv.includes(x.asst)?'':x.asst||'',sales:x.type==='pick'&&!lv.includes(x.sales)?x.sales||'':'',
+        ...Object.fromEntries(SF.map(f=>[f,lv.includes(x[f])?'':x[f]||''])),sales:x.type==='pick'&&!lv.includes(x.sales)?x.sales||'':'',
         pickMode:x.type==='shoot'?x.pickMode||'same':'none',pickDate:x.pickMode==='later'&&x.pickDate?add(d,(pd(x.pickDate)-pd(src))/864e5):''});
       day(d).push(e);if(e.pickMode!=='none')later.push(e)}
     for(const e of later)syncPick(e,d)}
@@ -696,8 +703,9 @@ function lineOf(e){
   const sfx=(e.type==='shoot'&&e.kind?'-'+kc(e.kind):'')+(e.title?'・'+e.title:'')+tm(e)+(e.note?'('+e.note+')':'');
   if(e.type==='pick'){const s=e.link?findEv(e.link):null,nm=e.loc+'-挑'+(s?(undated(e)?'(日期未定)':'('+wdOf(s.d)+')'):'')+sfx;
     return head('<span class="'+(e.temp?'tp':'pkl')+'">'+esc(nm)+'</span>：<span class="rd">'+esc(e.sales||'未指派')+'</span>',nm+'：'+(e.sales||'未指派'))}
-  const lk=e.pickMode==='same'?linked(e.id):null,nm=e.loc+(e.n||'')+sfx,base=[e.ph,e.as].filter(Boolean),sales=lk?lk.e.sales||'未指派':'';
-  const ppl=base.concat(e.asst?[e.asst+'(助)']:[]).join('/')||'未排',pplH=base.map(esc).concat(e.asst?['<span class="asl">'+esc(e.asst)+'(助)</span>']:[]).join('/')||'未排';
+  const lk=e.pickMode==='same'?linked(e.id):null,nm=e.loc+(e.n||'')+sfx,base=[...new Set([e.ph,e.ph2,e.as,e.as2].filter(Boolean))],sales=lk?lk.e.sales||'未指派':'';
+  const ex=[e.asst&&!base.includes(e.asst)?[e.asst,'助','asl']:null,e.intern&&!base.includes(e.intern)&&e.intern!==e.asst?[e.intern,'實','itl']:null].filter(Boolean);
+  const ppl=base.concat(ex.map(x=>x[0]+'('+x[1]+')')).join('/')||'未排',pplH=base.map(esc).concat(ex.map(x=>'<span class="'+x[2]+'">'+esc(x[0])+'('+x[1]+')</span>')).join('/')||'未排';
   return head((e.temp?'<span class="tp">'+esc(nm)+'</span>':esc(nm))+'：'+pplH+(sales?'/<span class="rd">'+esc(sales)+'(挑)</span>':''),nm+'：'+ppl+(sales?'/'+sales+'(挑)':''));
 }
 const weekRows=()=>[0,1,2,3,4,5,6].map(i=>{const d=add(curW,i);return{d,L:grouped(S.days[d]||[]).filter(x=>!(x.type==='pick'&&sameDay(x))).map(lineOf),lv:S.leave[d]||[]}});
@@ -800,7 +808,7 @@ function parseCal(c){
   if(!st&&c.start)st=c.start;
   const names=S.staff.filter(p=>p.name.length>=2&&body.includes(p.name));
   const e=ev({type:isPick?'pick':'shoot',kind:kind||(isPick?'新生兒':'其他'),loc,allDay:!st,start:st,end:'',pickMode:'none',note:notes.join('、'),cal:c.uid});
-  if(!isPick){for(const p of names){const f=p.role==='攝影師'?'ph':p.role==='安撫師'?'as':p.role==='攝影助理'?'asst':'';if(f&&!e[f])e[f]=p.name}
+  if(!isPick){for(const p of names){const fs=p.role==='攝影師'?['ph','ph2']:p.role==='安撫師'?['as','as2']:p.role==='攝影助理'?['asst']:[];const f=fs.find(x=>!e[x]);if(f)e[f]=p.name}
     if(!kind&&loc&&S.centers.includes(loc))e.kind='新生兒';
     if(e.kind==='其他'&&kind)e.title=(body.split(/[-－]/)[0]||'').replace(/\d{1,2}:\d{2}|\d{3,4}/g,'').trim().slice(0,20)}
   else{const s=names.find(p=>p.role==='業務')||names[0];if(s)e.sales=s.name;if(biz)e.title=biz}
@@ -815,7 +823,7 @@ function renderCalList(){
   if(!L.length)h='<p class="hint">這週行事曆上沒有案件。</p>';
   L.forEach((x,i)=>{
     if(x.c.date!==last){last=x.c.date;h+='<div class="cday">'+md(last)+'（'+wdOf(last)+'）</div>'}
-    const e=x.e,who=e.type==='pick'?(e.sales||''):[e.ph,e.as,e.asst].filter(Boolean).join('/');
+    const e=x.e,who=e.type==='pick'?(e.sales||''):staffOf(e).filter(Boolean).join('/');
     const tag=x.dupCal?'<span class="ct">已加入</span>':x.dupLoc?'<span class="ct">這天已有同地點</span>':x.skip?'<span class="ct hot">'+esc(x.skip)+'</span>':'';
     h+='<label class="crow'+(x.dupCal?' off':'')+'"><input type="checkbox" data-i="'+i+'"'+(x.on?' checked':'')+(x.dupCal?' disabled':'')+'><div class="cm"><div class="cs">'+(e.type==='pick'?'挑片 ':'拍攝 ')+esc(e.loc||'（地點待填）')+'-'+esc(e.title&&(e.type==='pick'||e.kind==='其他')?e.title:kc(e.kind))+(e.start?' '+e.start:'')+(who?' '+esc(who):'')+tag+'</div><div class="co">'+esc(x.c.cal)+'｜'+esc(x.c.title)+'</div></div></label>';
   });
