@@ -1962,6 +1962,13 @@ function compareSheetFirestore() {
     const a = JSON.stringify(sh ? packVals_(sh.getDataRange().getValues()) : [[]]);
     const b = cur && cur.data.tables ? cur.data.tables[n] : undefined;
     out.push('［' + n + '］' + (a === b ? '一樣' : '不一樣'));
+    if (a !== b && b !== undefined) {
+      // 列出哪幾列不一樣（Email 只留 @ 前面）
+      const show = r => JSON.stringify(r.map(v => v instanceof Date ? fmt_(v, 'yyyy-MM-dd') : String(v).replace(/@.*$/, '@')));
+      const ra = unpackVals_(JSON.parse(a)).map(show), rb = unpackVals_(JSON.parse(b)).map(show);
+      ra.filter(x => rb.indexOf(x) < 0).forEach(x => out.push('  只在試算表：' + x));
+      rb.filter(x => ra.indexOf(x) < 0).forEach(x => out.push('  只在 Firestore：' + x));
+    }
   });
   out.push('試算表 劃假順序：' + JSON.stringify((ss.getSheetByName(SH.ORDER) || { getDataRange: () => ({ getValues: () => [] }) }).getDataRange().getValues().slice(1).map(r => r.filter(String).length ? [r[0] instanceof Date ? fmt_(r[0], 'yyyy-MM') : r[0], r[1], r[2], r.slice(3).filter(String).length + '人'] : [])));
   if (cur && cur.data.tables && cur.data.tables[SH.ORDER]) out.push('Firestore 劃假順序：' + JSON.stringify(unpackVals_(JSON.parse(cur.data.tables[SH.ORDER])).slice(1).map(r => [r[0], r[1], r[2], r.slice(3).filter(String).length + '人'])));
