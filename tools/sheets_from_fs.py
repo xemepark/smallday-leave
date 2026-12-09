@@ -69,7 +69,12 @@ def convert(name, allow_act):
         rep("  .secthd{", "  #syncField{display:none!important}\n  .secthd{")
         s = s.replace("  { id: 'dperm',    label: '派工權限', href: 'admin.html#dperm', show: me => me.admin },   // 派工系統還是用 Google 登入，先用舊版後台設定",
                       "  { id: 'dperm',    label: '派工權限', href: 'admin.html#dperm', show: me => me.admin },")
-    if 'firebase' in s.lower() and name == 'index.html':
+    # 統一改用 Firebase 版：舊網址（github.io）一打開就轉到 Firebase 網址；只留「派工權限」（admin.html#dperm）在這裡用
+    go = ("<script>/* 已統一改用 Firebase 版 */(function(){var h=location.hash;"
+          + ("if(h==='#dperm')return;" if name == 'admin.html' else '')
+          + "location.replace('https://smallday-leave.firebaseapp.com/fs/" + ('admin.html' if name == 'admin.html' else '') + "'+h);})();</script>")
+    s = s.replace('<head>', '<head>\n' + go, 1)
+    if 'firebasejs' in s.lower() and name == 'index.html':
         sys.exit(name + '：還有 Firebase 的東西沒拿掉')
     open(os.path.join(ROOT, name), 'w', encoding='utf-8').write(s)
     print('已產生', name)

@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.12.2';
+const VERSION = '2.12.3';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -1991,6 +1991,50 @@ function compareSheetFirestore() {
   });
   out.forEach(l => Logger.log(l));
   return out.join('\n');
+}
+
+/**
+ * 統一改用 Firestore 版時用：把「只在試算表」的劃假紀錄、送出紀錄補進 Firestore。
+ * 兩邊都有的（就算類型不同）以 Firestore 為準不動；Firestore 才有的也不動。名額已用數重算。
+ */
+function mergeSheetOnlyToFirestore() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('系統忙碌中，請過一下再試');
+  try {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      fsReset_();
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheetB = {};
+      ss.getSheetByName(SH.BOOK).getDataRange().getValues().slice(1).forEach(r => { const x = fsEntry_(r); if (!x.d || !x.e) return; (sheetB[x.d.slice(0, 7)] = sheetB[x.d.slice(0, 7)] || {})[x.d + '_' + x.e] = x; });
+      const writes = [], log = [];
+      fsListMonths_().forEach(m => {
+        const add = sheetB[m.id] || {};
+        const b = JSON.parse(JSON.stringify(m.data.b || {}));
+        const sub = JSON.parse(JSON.stringify(m.data.sub || {}));
+        const newB = Object.keys(add).filter(k => !b[k]);
+        const sheetSub = fsSubFromSheet_(m.id);
+        const newSub = Object.keys(sheetSub).filter(e => !sub[e]);
+        if (!newB.length && !newSub.length) return;
+        fsReset_();
+        newB.forEach(k => { b[k] = add[k]; });
+        newSub.forEach(e => { sub[e] = sheetSub[e]; });
+        const pools = fsPools_(m.id, fsCombos_(b));
+        Object.keys(b).forEach(k => { b[k].sl = pools.pm[b[k].d + '|' + b[k].r + '|' + b[k].st] || b[k].sl || ''; });
+        const w = fsUpdate_('months/' + m.id, Object.assign({ b: b, pm: pools.pm, q: pools.q, c: fsCount_(b, pools.pm), last: { k: '', s: '', op: 'admin' } }, fsMeta_(m.id, sub)));
+        w.currentDocument = { updateTime: m.updateTime };
+        writes.push(w);
+        log.push(m.id + '：補 ' + newB.length + ' 筆（' + newB.map(k => add[k].n + ' ' + add[k].d.slice(5) + ' ' + add[k].t).join('、') + '）' + (newSub.length ? '、送出 ' + newSub.length + ' 人' : ''));
+      });
+      if (!writes.length) { Logger.log('兩邊一樣，不用補'); return '兩邊一樣，不用補'; }
+      const r = fsCommitTry_(writes);
+      if (r === 'conflict') { Utilities.sleep(800); continue; }
+      const msg = '已把只在試算表的資料補進 Firestore：' + log.join('；');
+      log_({ email: 'system', name: '同步' }, '試算表 → Firestore（補）', msg);
+      Logger.log(msg);
+      return msg;
+    }
+    throw new Error('同仁一直在劃假，沒辦法完成，請稍後再試');
+  } finally { lock.releaseLock(); }
 }
 
 /** Firestore 版管理後台按的同步按鈕：確認是管理員才執行 */
