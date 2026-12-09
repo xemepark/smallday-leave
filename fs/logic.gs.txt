@@ -1950,6 +1950,42 @@ function fsPush_(withBookings, by) {
   } finally { lock.releaseLock(); }
 }
 
+/** 比對試算表版和 Firestore 版的資料（只讀，不改任何東西），結果寫在執行記錄 */
+function compareSheetFirestore() {
+  fsReset_();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cur = fsGetDoc_('cfg/main');
+  const out = [];
+  // 設定類工作表
+  FS_TABLES_().forEach(n => {
+    const sh = ss.getSheetByName(n);
+    const a = JSON.stringify(sh ? packVals_(sh.getDataRange().getValues()) : [[]]);
+    const b = cur && cur.data.tables ? cur.data.tables[n] : undefined;
+    out.push('［' + n + '］' + (a === b ? '一樣' : '不一樣'));
+  });
+  out.push('試算表 劃假順序：' + JSON.stringify((ss.getSheetByName(SH.ORDER) || { getDataRange: () => ({ getValues: () => [] }) }).getDataRange().getValues().slice(1).map(r => r.filter(String).length ? [r[0] instanceof Date ? fmt_(r[0], 'yyyy-MM') : r[0], r[1], r[2], r.slice(3).filter(String).length + '人'] : [])));
+  if (cur && cur.data.tables && cur.data.tables[SH.ORDER]) out.push('Firestore 劃假順序：' + JSON.stringify(unpackVals_(JSON.parse(cur.data.tables[SH.ORDER])).slice(1).map(r => [r[0], r[1], r[2], r.slice(3).filter(String).length + '人'])));
+  // 劃假紀錄
+  const sheetB = {};
+  ss.getSheetByName(SH.BOOK).getDataRange().getValues().slice(1).forEach(r => { const x = fsEntry_(r); if (!x.d || !x.e) return; (sheetB[x.d.slice(0, 7)] = sheetB[x.d.slice(0, 7)] || {})[x.d + '_' + x.e] = x; });
+  const fsM = {}; fsListMonths_().forEach(m => { fsM[m.id] = m.data; });
+  Object.keys(sheetB).concat(Object.keys(fsM)).filter((m, i, a) => a.indexOf(m) === i).sort().forEach(m => {
+    const a = sheetB[m] || {}, b = (fsM[m] && fsM[m].b) || {};
+    const onlyS = Object.keys(a).filter(k => !b[k]), onlyF = Object.keys(b).filter(k => !a[k]);
+    const diff = Object.keys(a).filter(k => b[k] && b[k].t !== a[k].t);
+    const who = (k, x) => x[k].n + ' ' + x[k].d.slice(5) + ' ' + x[k].t;
+    out.push(m + '：試算表 ' + Object.keys(a).length + ' 筆、Firestore ' + Object.keys(b).length + ' 筆；只在試算表 ' + onlyS.length + '、只在 Firestore ' + onlyF.length + '、兩邊類型不同 ' + diff.length);
+    if (onlyS.length) out.push('  只在試算表：' + onlyS.map(k => who(k, a)).join('、'));
+    if (onlyF.length) out.push('  只在 Firestore：' + onlyF.map(k => who(k, b)).join('、'));
+    if (diff.length) out.push('  類型不同：' + diff.map(k => a[k].n + ' ' + a[k].d.slice(5) + ' 試算表=' + a[k].t + ' Firestore=' + b[k].t).join('、'));
+    const subS = fsSubFromSheet_(m), subF = (fsM[m] && fsM[m].sub) || {};
+    const nm = e => { const p = getStaff_().find(x => normEmail_(x.email) === e); return p ? p.name : '?'; };
+    out.push('  送出：試算表 [' + Object.keys(subS).map(nm).join('、') + ']，Firestore [' + Object.keys(subF).map(nm).join('、') + ']');
+  });
+  out.forEach(l => Logger.log(l));
+  return out.join('\n');
+}
+
 /** Firestore 版管理後台按的同步按鈕：確認是管理員才執行 */
 function fsSyncByAdmin_(fbToken, op) {
   const email = fsVerifyFirebaseToken_(fbToken);
