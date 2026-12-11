@@ -9,7 +9,7 @@
  *           所以只能劃自己的假，不能代填。
  */
 
-const VERSION = '2.13.0';
+const VERSION = '2.13.1';
 const TZ = 'Asia/Taipei';
 const SH = {
   SETTINGS: '設定',
@@ -370,10 +370,19 @@ function getSubmits_(month) {
 }
 const ALL_STORES_ = '全公司';
 /** 同仁照哪一條順序：這個職務有啟用「全公司」順序就照全公司，不然照自己門市 */
-function myGroup_(me, orders) {
-  const cg = me.role + '|' + ALL_STORES_;
-  return orders[cg] ? cg : me.role + '|' + me.store;
+/**
+ * 這個人在哪一組排隊：
+ * 1. 名字在「全公司」順序裡 → 全公司那組
+ * 2. 名字在自己門市的順序裡 → 門市那組（同職務可以同時有全公司一組、某門市一組，各排各的）
+ * 3. 兩邊都沒寫到 → 有全公司順序就跟全公司，沒有就跟自己門市
+ */
+function groupOf_(p, orders) {
+  const id = normEmail_(p.email), cg = p.role + '|' + ALL_STORES_, sg = p.role + '|' + p.store;
+  if (orders[cg] && orders[cg].indexOf(id) >= 0) return cg;
+  if (orders[sg] && orders[sg].indexOf(id) >= 0) return sg;
+  return orders[cg] ? cg : sg;
 }
+function myGroup_(me, orders) { return groupOf_(me, orders); }
 const FREE_MARK_ = '*';   // 順序最後放 * ＝ 指定的人劃完後，其他人自由搶
 function orderFree_(orders, g) { return !!orders[g] && orders[g].indexOf(FREE_MARK_) >= 0; }
 /** 某一組的順序：管理員排的在前；沒排到的人照人員表順序接在後面一起排隊，
@@ -381,8 +390,11 @@ function orderFree_(orders, g) { return !!orders[g] && orders[g].indexOf(FREE_MA
  *  門市＝全公司：所有門市同職務 */
 function groupOrder_(g, orders, staff, full) {
   const role = g.split('|')[0], store = g.split('|')[1];
-  const members = staff.filter(p => p.email && p.role === role && (store === ALL_STORES_ ? !!p.store : p.store === store)).map(p => normEmail_(p.email));
-  const head = (orders[g] || []).filter(e => members.indexOf(e) >= 0);
+  const pool = staff.filter(p => p.email && p.role === role && (store === ALL_STORES_ ? !!p.store : p.store === store));
+  const all = pool.map(p => normEmail_(p.email));
+  // 排隊的人：歸在這一組的（被別組點名的人不算進來）；管理畫面（full）列出所有可以選的人
+  const members = full ? all : pool.filter(p => groupOf_(p, orders) === g).map(p => normEmail_(p.email));
+  const head = (orders[g] || []).filter(e => all.indexOf(e) >= 0 && (full || members.indexOf(e) >= 0));
   if (orderFree_(orders, g) && !full) return head;
   return head.concat(members.filter(e => head.indexOf(e) < 0));
 }
@@ -1050,7 +1062,8 @@ function rosterOrders_(month, staff) {
     const t = orders[g] ? (q.find(e => !subs[e]) || '') : '';
     const all = g.split('|')[1] === ALL_STORES_;
     const free = orderFree_(orders, g);
-    out[g] = { active: !!orders[g], list: list, turn: t, all: all, free: free, n: free ? q.length : list.length, overridden: !all && !!orders[g.split('|')[0] + '|' + ALL_STORES_],
+    out[g] = { active: !!orders[g], list: list, turn: t, all: all, free: free, n: free ? q.length : list.length, overridden: !all && !orders[g] && !!orders[g.split('|')[0] + '|' + ALL_STORES_],   // 門市沒設順序、職務有全公司順序：門市的人照全公司
+      withCompany: !all && !!orders[g] && !!orders[g.split('|')[0] + '|' + ALL_STORES_],   // 門市和全公司都有設：名字在全公司名單的人照全公司，其他照門市
       otherMonths: otherOrders.map(([m, o]) => ({ month: m, active: !!o[g] })) };
   });
   return out;
@@ -2037,6 +2050,14 @@ function mergeSheetOnlyToFirestore() {
     }
     throw new Error('同仁一直在劃假，沒辦法完成，請稍後再試');
   } finally { lock.releaseLock(); }
+}
+
+/** 改了排隊規則之類的程式後執行：讓 Firestore 版各月份在下次管理員打開後台時，用新程式重算順序（輪到誰） */
+function refreshFsMonths() {
+  fsCommit_([fsUpdate_('cfg/main', { pub: Date.now() }, ['pub'])]);
+  const msg = '好了：下次管理員（不是模擬同仁）打開 Firebase 版後台時，各月份會自動重算';
+  Logger.log(msg);
+  return msg;
 }
 
 /** Firestore 版管理後台按的同步按鈕：確認是管理員才執行 */

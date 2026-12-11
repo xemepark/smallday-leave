@@ -13,7 +13,7 @@
 (function () {
   'use strict';
   const C = window.LeaveCore;
-  const FS_VERSION = '1.3.7';
+  const FS_VERSION = '1.3.8';
   const OWNER = 'xemepark@gmail.com';
   const BOOK_HEADER = ['日期', 'Email', '姓名', '職位', '門市', '類型', '建立時間', '建立者'];
   const LOG_HEADER = ['時間', 'Email', '姓名', '動作', '內容'];
@@ -199,8 +199,9 @@
           const me = authEmail();
           const meta = monthMeta(m);
           const st = (cfg.staffMap || {})[me] || {};
-          const cg = st.role + '|全公司';
-          const g = (cg in (doc.turn || {})) ? cg : st.role + '|' + st.store;
+          // 在哪一組排隊（跟安全規則一樣）：全公司名單 → 門市名單 → 有全公司就全公司
+          const cg = st.role + '|全公司', sg = st.role + '|' + st.store, tn = doc.turn || {}, oi = doc.oi || {};
+          const g = (cg in tn && me in (oi[cg] || {})) ? cg : (sg in tn && me in (oi[sg] || {})) ? sg : (cg in tn ? cg : sg);
           delete next.b; next.b = doc.b;
           next.sub = Object.assign({}, doc.sub || {}, { [me]: meta.sub[me] || { a: '', b: me } });
           next.turn = Object.assign({}, doc.turn || {});

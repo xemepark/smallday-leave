@@ -283,7 +283,7 @@
   .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
-<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261211a';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261211b';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -793,7 +793,8 @@ function renderOrder(r){
   const missing = om.filter(x => !x.active).map(x => mlabel(x.month)), having = om.filter(x => x.active).map(x => mlabel(x.month));
   if (og.active && missing.length) box.appendChild(el('div', 'tag warn', missing.join('、') + '還沒設定這組的順序：那個月份這組同仁不用排隊、隨時都能劃。要照順序的話，記得切到' + missing.join('、') + '也設一次。'));
   else if (!og.active && having.length) box.appendChild(el('div', 'tag warn', having.join('、') + '已經有設這組的順序，' + mlabel(r.month) + '還沒設。'));
-  if (og.overridden) box.appendChild(el('div', 'tag warn', '這個職務已經啟用「不分門店」的順序，同仁會照全公司那條輪；這裡的門市順序先不管，取消「不分門店」的順序後才會恢復。'));
+  if (og.overridden) box.appendChild(el('div', 'tag warn', '這個職務已經啟用「不分門店」的順序，這間門市的同仁會照全公司那條輪；在這裡設門市順序後，名單上的人就改照這裡的順序。'));
+  if (og.withCompany) box.appendChild(el('div', 'tag', '這個職務也有「不分門店」的順序：名字在那條名單上的人照全公司輪，其他人照這裡的門市順序，兩組同時各輪各的。'));
   else if (og.all && !og.active) box.appendChild(el('div', 'tag', '不分門店：所有門市的這個職務排成一條（適合跨區的職務，例如業務），一次只有一個人能劃。啟用後，這個職務各門市的順序先暫停。'));
   box.appendChild(el('div', 'tag', og.active ? '輪到的人按「送出」後才換下一位；卡住的話可以按「代送出」。' : '還沒啟用：這組同仁現在不用排隊。用 ↑↓ 排好順序後按「啟用」。'));
   box.appendChild(el('div', 'tag', '只想指定部分人：按「不排」把人移到下面的「自由搶」區，指定的人都送出後，自由搶區的人才開放一起搶。'));
@@ -1764,7 +1765,7 @@ document.querySelectorAll('input[name=dmode]').forEach(r => r.onchange = syncDay
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=1.0.0"></script>
 <script src="engine-core.js?v=1.2.0"></script>
-<script src="engine.js?v=1.3.7"></script>
+<script src="engine.js?v=1.3.8"></script>
 <script>onGsiLoad();</script>
 </body>
 </html>
