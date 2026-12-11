@@ -156,7 +156,7 @@
   .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--leave);border-radius:50%;animation:s 0.8s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
 </style>
-<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261207b';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
+<script>/* 有新版就自動換成新版（避免手機一直顯示舊畫面） */(function(){var b='B20261211a';try{fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var b='(B[0-9a-z]+)'/);if(m&&m[1]!==b&&!sessionStorage.getItem('rl'+m[1])){sessionStorage.setItem('rl'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash);}}).catch(function(){});}catch(e){}})();</script>
 </head>
 <body>
 
@@ -691,13 +691,13 @@ function renderSubmit(d){
   const streaks = d.streaks || [];
   // 還沒劃任何自排時整個月都是上班，先不嚇人；開始劃了才提醒
   $('#streakBox').classList.toggle('hidden', !streaks.length || !d.counts.leave);
-  $('#streakBox').textContent = streaks.length ? '會連續上班 7 天以上（只算自排、公排）：' + streaks.join('、') : '';
+  $('#streakBox').textContent = streaks.length ? '會連續上班 7 天以上（只算自排、公排、許願）：' + streaks.join('、') : '';
   const btn = $('#submitBtn'), hint = $('#submitHint');
   const notTurn = tv.active && !tv.isMyTurn;
   const ready = !needL && !needW && !notTurn && !streaks.length;
   btn.className = 'btn ' + (ready ? 'primary' : 'off');
   btn.textContent = '送出 ' + Number(d.month.slice(5)) + ' 月排休';
-  hint.textContent = notTurn ? '還沒輪到你' : streaks.length && !needL && !needW ? '連七要用自排或公排中斷（還沒核准的許願、特休不算），請調整自排後再送出' : (needL || needW) ? '還差' + [needL ? ' 自排 ' + needL + ' 天' : '', needW ? ' 許願 ' + needW + ' 天' : ''].join('') + '，排滿才能送出'
+  hint.textContent = notTurn ? '還沒輪到你' : streaks.length && !needL && !needW ? '連七要用自排、公排或許願中斷（特休不算），請調整後再送出' : (needL || needW) ? '還差' + [needL ? ' 自排 ' + needL + ' 天' : '', needW ? ' 許願 ' + needW + ' 天' : ''].join('') + '，排滿才能送出'
     : '送出後就不能再改' + (tv.active ? '，會換下一位劃假' : '');
 }
 function showAlert(title, msg){
@@ -712,7 +712,7 @@ $('#submitBtn').addEventListener('click', async () => {
   const needL = d.limits.maxLeave - d.counts.leave, needW = d.limits.maxMgr - (d.counts.wish || 0);
   if (tv.active && !tv.isMyTurn) return showAlert('還沒輪到你', '目前輪到 ' + tv.turnName + ' 劃假');
   if (needL > 0 || needW > 0) return showAlert('還沒排完', '還差' + [needL > 0 ? ' 自排 ' + needL + ' 天' : '', needW > 0 ? ' 許願 ' + needW + ' 天' : ''].join('') + '。排不滿的話請洽主管');
-  if ((d.streaks || []).length) return showAlert('不能送出：會連上 7 天', '會連續上班 7 天以上：' + d.streaks.join('、') + '\n連七要用自排或公排中斷（還沒核准的許願、特休、事假、病假都不算），請調整自排');
+  if ((d.streaks || []).length) return showAlert('不能送出：會連上 7 天', '會連續上班 7 天以上：' + d.streaks.join('、') + '\n連七要用自排、公排或許願中斷（特休、事假、病假不算），請調整自排或許願');
   if (!state.confirmSubmit){ state.confirmSubmit = true; $('#submitBtn').textContent = '確定送出？送出後就不能再改'; setTimeout(() => { state.confirmSubmit = false; if (state.data) renderSubmit(state.data); }, 4000); return; }
   state.confirmSubmit = false;
   setBusy(true);
